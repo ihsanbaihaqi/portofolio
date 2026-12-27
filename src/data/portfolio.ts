@@ -1,0 +1,286 @@
+/**
+ * Satu-satunya sumber isi website. Halaman 3D dan /ringkas membaca file ini.
+ * Kolom bernilai null berarti belum diisi, dan bagian terkait disembunyikan.
+ */
+
+export type Device = "laptop" | "phone" | "arcade";
+
+export type ProjectImage = {
+  /** Nama yang tampil di layar perangkat selama src masih null. */
+  name: string;
+  /** Contoh: "/projects/mediva-1.webp" */
+  src: string | null;
+  alt: string;
+  device: Device;
+  /** File yang perlu disiapkan di public/projects/. */
+  file: string;
+};
+
+export type ProjectDetail = {
+  problem: string | null;
+  work: string | null;
+  decisions: string | null;
+  lessons: string | null;
+};
+
+export type ProjectItem = { name: string; description: string };
+
+export type StationLink = { label: string; href: string };
+
+export type StationId =
+  | "pembuka"
+  | "klinik-mediva"
+  | "gamelab"
+  | "skripsi"
+  | "pilah-yuk"
+  | "proyek-lain"
+  | "kontak";
+
+export type Station = {
+  /** Dipakai sebagai hash URL. */
+  id: StationId;
+  /** Nama di navigasi rel. */
+  nav: string;
+  /** Teks papan nama di atas judul. */
+  plate: string;
+  title: string;
+  subtitle: string;
+  body: string | null;
+  items: ProjectItem[];
+  tech: string[];
+  links: StationLink[];
+  images: ProjectImage[];
+  /** null untuk stasiun yang memang tidak punya panel detail. */
+  detail: ProjectDetail | null;
+  theme: { bg: string; fg: string };
+};
+
+const WHITE = "#FFFFFF";
+const INK = "#111111";
+
+const emptyDetail = (): ProjectDetail => ({
+  problem: null,
+  work: null,
+  decisions: null,
+  lessons: null,
+});
+
+export const imageSize: Record<Device, { width: number; height: number }> = {
+  laptop: { width: 1600, height: 1000 },
+  phone: { width: 1080, height: 2340 },
+  arcade: { width: 1920, height: 1080 },
+};
+
+export const profile = {
+  name: "Muhammad Ihsan Baihaqi",
+  shortName: "Ihsan Baihaqi",
+  role: "Web developer fullstack dan programmer Unity dari Solo",
+  summary:
+    "Saya mahasiswa Teknik Informatika Universitas Muhammadiyah Surakarta tahap akhir. Saya sedang mencari magang web developer.",
+  email: "ihsanbe05@gmail.com",
+  github: "https://github.com/ihsanbaihaqi",
+  skills: ["Laravel", "MySQL", "Bootstrap 5", "Flutter", "Unity/C#", "Figma", "GitHub"],
+  organization: "IMM Adam Malik",
+  /** Contoh: "/cv-muhammad-ihsan-baihaqi.pdf" */
+  cvUrl: null as string | null,
+};
+
+export const stations: Station[] = [
+  {
+    id: "pembuka",
+    nav: "Pembuka",
+    plate: "Mencari magang web developer",
+    title: profile.name,
+    subtitle: profile.role,
+    body: profile.summary,
+    items: [],
+    tech: [],
+    links: [],
+    images: [],
+    detail: null,
+    theme: { bg: "#1E3BFF", fg: WHITE },
+  },
+  {
+    id: "klinik-mediva",
+    nav: "Klinik Mediva",
+    plate: "Klinik Mediva",
+    title: "Skrining ibu hamil di Klinik Mediva",
+    subtitle:
+      "Sistem web pemeriksaan kehamilan (ANC) dan skrining anemia untuk klinik di Ngawi.",
+    body: "Saya menjadi Project Manager tim lima orang, sekaligus mengerjakan modul Buku KIA Interaktif.",
+    items: [],
+    tech: ["Laravel 11"],
+    links: [{ label: "Buka situs", href: "https://clinicmediva.myhost.id" }],
+    images: [
+      {
+        name: "Klinik Mediva",
+        src: null,
+        alt: "Tampilan sistem web Klinik Mediva",
+        device: "laptop",
+        file: "mediva-1.webp",
+      },
+      {
+        name: "Buku KIA Interaktif",
+        src: null,
+        alt: "Tampilan modul Buku KIA Interaktif di sistem Klinik Mediva",
+        device: "laptop",
+        file: "mediva-2.webp",
+      },
+    ],
+    detail: emptyDetail(),
+    theme: { bg: "#00564F", fg: WHITE },
+  },
+  {
+    id: "gamelab",
+    nav: "GAMELAB",
+    plate: "GAMELAB by Educa",
+    title: "Dari toko batik sampai wisata pesisir",
+    subtitle: "Saya magang sebagai Frontend Developer, Maret sampai Juni 2026.",
+    body: null,
+    items: [
+      { name: "BenIndo", description: "Toko online UMKM batik." },
+      {
+        name: "PesisirKu",
+        description: "Situs wisata pesisir, saya bangun dari nol.",
+      },
+    ],
+    tech: ["Bootstrap 5"],
+    links: [],
+    images: [
+      {
+        name: "BenIndo",
+        src: null,
+        alt: "Tampilan toko online batik BenIndo",
+        device: "laptop",
+        file: "benindo.webp",
+      },
+      {
+        name: "PesisirKu",
+        src: null,
+        alt: "Tampilan situs wisata pesisir PesisirKu",
+        device: "laptop",
+        file: "pesisirku.webp",
+      },
+    ],
+    detail: emptyDetail(),
+    theme: { bg: "#7A1F2B", fg: WHITE },
+  },
+  {
+    id: "skripsi",
+    nav: "Skripsi",
+    plate: "Skripsi",
+    title: "Bantu siswa memilih jurusan kuliah",
+    subtitle: "Sistem rekomendasi jurusan, sedang saya kerjakan.",
+    body: "Aplikasi webnya memakai Laravel. Perhitungan Random Forest berjalan di layanan Python yang terpisah.",
+    items: [],
+    tech: ["Laravel", "Python", "Random Forest"],
+    links: [
+      {
+        label: "Lihat kode di GitHub",
+        href: "https://github.com/ihsanbaihaqi/sistem-rekomendasi-prodi",
+      },
+    ],
+    images: [
+      {
+        name: "Rekomendasi Jurusan",
+        src: null,
+        alt: "Tampilan sistem rekomendasi jurusan kuliah",
+        device: "laptop",
+        file: "rekomendasi-jurusan.webp",
+      },
+    ],
+    detail: emptyDetail(),
+    theme: { bg: "#15182B", fg: WHITE },
+  },
+  {
+    id: "pilah-yuk",
+    nav: "Pilah Yuk!",
+    plate: "Pilah Yuk!",
+    title: "Belajar memilah sampah sambil main",
+    subtitle: "Game edukasi 2D yang saya buat dengan Unity bersama tim Penghijauan.",
+    body: "Kami membuatnya untuk Game Design Competition RAKERNAS IndoCEISS 2026.",
+    items: [],
+    tech: ["Unity", "C#"],
+    links: [{ label: "Tonton video", href: "https://youtu.be/-KtFWiVKLEo" }],
+    images: [
+      {
+        name: "Pilah Yuk!",
+        src: null,
+        alt: "Tampilan permainan Pilah Yuk!",
+        device: "arcade",
+        file: "pilah-yuk.webp",
+      },
+    ],
+    detail: emptyDetail(),
+    theme: { bg: "#FF8A1F", fg: INK },
+  },
+  {
+    id: "proyek-lain",
+    nav: "Proyek lain",
+    plate: "Proyek lain",
+    title: "Mobile, desain, dan web organisasi",
+    subtitle: "Tiga proyek lain yang pernah saya kerjakan.",
+    body: null,
+    items: [
+      {
+        name: "Aplikasi pengingat tugas",
+        description: "Aplikasi mobile dengan Flutter dan SQLite.",
+      },
+      {
+        name: "EcoTrack",
+        description: "UI/UX untuk Codefest 002. Saya memimpin tim tiga orang.",
+      },
+      {
+        name: "Web IMM Solo",
+        description:
+          "Situs PC IMM Kota Surakarta. Saya kerjakan bersama seorang senior.",
+      },
+    ],
+    tech: [],
+    links: [],
+    images: [
+      {
+        name: "Pengingat Tugas",
+        src: null,
+        alt: "Tampilan aplikasi pengingat tugas",
+        device: "phone",
+        file: "pengingat-tugas.webp",
+      },
+      {
+        name: "EcoTrack",
+        src: null,
+        alt: "Tampilan desain aplikasi EcoTrack",
+        device: "phone",
+        file: "ecotrack.webp",
+      },
+      {
+        name: "Web IMM Solo",
+        src: null,
+        alt: "Tampilan situs PC IMM Kota Surakarta",
+        device: "laptop",
+        file: "web-imm-solo.webp",
+      },
+    ],
+    detail: null,
+    theme: { bg: "#D9CCFF", fg: INK },
+  },
+  {
+    id: "kontak",
+    nav: "Kontak",
+    plate: "Kontak",
+    title: "Mari bekerja sama",
+    subtitle: "Saya siap magang sebagai web developer.",
+    body: null,
+    items: [
+      { name: "Keahlian", description: profile.skills.join(", ") },
+      { name: "Organisasi", description: profile.organization },
+    ],
+    tech: [],
+    links: [],
+    images: [],
+    detail: null,
+    theme: { bg: "#0E1B52", fg: WHITE },
+  },
+];
+
+export const LAST_STATION = stations.length - 1;

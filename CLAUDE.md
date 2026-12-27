@@ -1,0 +1,41 @@
+# Portofolio 3D Muhammad Ihsan Baihaqi
+
+Di awal sesi, baca BRIEF.md (permintaan lengkap) dan file ini. Baca juga @AGENTS.md: versi Next.js di sini lebih baru dari yang biasa dikenal, dokumentasinya ada di `node_modules/next/dist/docs/`.
+
+## Aturan git (wajib)
+- Jangan pernah menjalankan git add, git commit, git push, membuat PR, atau deploy ke Vercel. Semua dilakukan manual oleh pemilik.
+- Selesai satu tahap: berhenti, jelaskan file yang berubah, beri saran pesan commit, tunggu "lanjut".
+
+## Tahap
+- [x] 1. Setup, token, data, scroll, rel, kamera dan railbus dengan objek sementara
+- [ ] 2. Railbus, diorama pembuka, Klinik Mediva sampai final (acuan gaya), lalu tunggu persetujuan
+- [ ] 3. GAMELAB dan Skripsi
+- [ ] 4. Pilah Yuk! dan gamenya, Proyek lain, Kontak
+- [ ] 5. /ringkas final, panel detail, tombol "Lihat gambar", ASET.md
+- [ ] 6. Versi HP, performa, aksesibilitas, SEO, cek build, langkah Vercel
+
+Posisi sekarang: tahap 1 selesai, menunggu "lanjut" dan jawaban pertanyaan detail proyek (stasiun 2 sampai 5) untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+
+Catatan untuk tahap berikutnya:
+- `dioramas/Sementara.tsx` dan `Railbus.tsx` masih sementara.
+- Di 360x740 tombol Pembuka masih di bawah lipatan (teks harus digulir sekitar 84px). Selesaikan di tahap 6.
+- /ringkas baru kerangka.
+
+## Token desain
+- Warna panel ada di `theme` tiap stasiun: #1E3BFF, #00564F, #7A1F2B, #15182B, #FF8A1F (teks #111111), #D9CCFF (teks #111111), #0E1B52. Selebihnya teks putih. Tambahan objek 3D: krem #FFF1DC, kuning #FFC93C. Hijau daun #1F8A6D adalah turunan terang dari hijau panel.
+- Font Archivo (wght, wdth). Judul `text-title`: 800, lebar 125%, clamp(32px, 4.2vw, 60px), lh 1.05, maksimal 4 baris. `text-subtitle`: 20 sampai 24px, 600. Isi 17px, lh 1.6, maksimal 55ch. Minimal 14px.
+- Lebar isi 1320px, 12 kolom, jarak kelipatan 8px. Mulai 1024px teks 5 kolom kiri; di bawahnya diorama 45svh di atas. Ukuran bingkai ada di variabel CSS `--header-h`, `--nav-h`, `--stage-h`, `--title-top`.
+- Tombol radius 12px, utama putih dengan teks #111111. Tanpa emoji, gradient neon, glassmorphism.
+
+## Cara kerja
+- `src/data/portfolio.ts`: satu-satunya sumber isi.
+- `src/lib/travel.ts`: posisi perjalanan (0 sampai 6) di luar state React. `Journey.tsx` mengisinya dari scroll dan menulis `--p`, `--bg`, `--fg`, `--open`; canvas membacanya di useFrame.
+- `--open` membuka tirai kiri canvas saat melaju. Saat berhenti kolom teks selalu bersih dari objek 3D.
+- `src/three/railPath.ts`: bentuk rel dan jarak stasiun. `Stage.tsx`: kamera dan cahaya per jam. `shared/`: clay (material dan geometri di-cache), Pop, Island, Laptop, Trees, screen. Satu file per diorama di `dioramas/`.
+- Batas per tampilan: 150 draw call dan 150 ribu segitiga di laptop, separuhnya di bawah 1024px. Bayangan hanya di desktop.
+
+## Pemeriksaan
+Dengan `npm run dev` menyala:
+- `node scripts/shot.mjs <folder>`: screenshot 360, 768, 1440 dan angka render (angka hanya ada di mode development)
+- `node scripts/check.mjs <url> <folder>`: uji navigasi, reduced motion, tanpa WebGL
+Lalu `npm run lint` dan `npm run build`.
