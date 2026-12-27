@@ -6,7 +6,7 @@ export function DeviceFrame({ image }: { image: ProjectImage }) {
   const { width, height } = imageSize[image.device];
   return (
     <div
-      className="max-h-full min-w-0 overflow-hidden rounded-2xl border-8 border-ink bg-cream text-ink"
+      className="max-h-full min-w-0 overflow-hidden rounded-2xl border-8 border-[#2b3245] bg-white text-ink"
       style={{ aspectRatio: `${width} / ${height}`, flex: `${width / height} 1 0` }}
     >
       {image.src ? (

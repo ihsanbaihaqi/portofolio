@@ -87,6 +87,25 @@ const tests = {
     await page.waitForTimeout(500);
     expect("ubah ukuran layar tetap di stasiun", await station(page), 1);
   },
+  // Batas terang-gelap harus tepat di tepi panel, dan warna header terbelah di titik yang sama.
+  async batasWarna() {
+    const page = await open();
+    await page.waitForTimeout(1500);
+    for (const at of [0.33, 1.4]) {
+      await page.evaluate((f) => {
+        const m = document.querySelector("main");
+        m.style.scrollSnapType = "none";
+        m.scrollTo({ left: f * m.clientWidth, behavior: "instant" });
+      }, at);
+      await page.waitForTimeout(1200);
+      const gap = await page.evaluate((i) => {
+        const cut = parseFloat(document.querySelector(".journey").style.getPropertyValue("--cut"));
+        return Math.abs(cut - document.querySelectorAll(".panel")[i].getBoundingClientRect().left);
+      }, Math.ceil(at));
+      expect(`batas warna di tepi panel (${at})`, gap < 1.5, true);
+      await page.screenshot({ path: `${out}/batas-${at}.png` });
+    }
+  },
   async tanpaGerakan() {
     const page = await open({ reducedMotion: "reduce" });
     await page.keyboard.press("ArrowRight");

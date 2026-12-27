@@ -42,3 +42,6 @@ next-env.d.ts
 
 # screenshot pemeriksaan
 /shots/
+
+# gambar acuan milik orang lain
+/referensi/

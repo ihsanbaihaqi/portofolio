@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Shape, type Vector3 } from "three";
+import { MeshBasicMaterial, ShaderMaterial, Shape, type Vector3 } from "three";
 import type { ProjectImage } from "@/data/portfolio";
 import { type Blob, Clay, Contact } from "./clay";
 import { C, type Kit, LOW, model, plusShape, roundRect } from "./kit";
@@ -9,7 +9,7 @@ import { Reactive } from "./Reactive";
 import { flower, stone, tree, tuft } from "./nature";
 
 /*
- * Meja kerja, dipakai di Pembuka (pagi) dan nanti di Kontak (malam).
+ * Meja kerja, dipakai di Pembuka (pagi) dan di Kontak (malam): lampu menyala dan kopi tinggal sedikit.
  */
 const TOP = 1.2;
 const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0];
@@ -72,21 +72,31 @@ const books = model((k) => {
   });
 });
 
-const mug = model((k) => {
+const makeMug = (night: boolean) => model((k) => {
   k.lathe([[0, 0], [0.44, 0], [0.5, 0.03], [0.52, 0.07], [0.47, 0.075], [0.3, 0.045], [0, 0.045]], C.cream);
   k.lathe([[0, 0.05], [0.24, 0.05], [0.3, 0.08], [0.33, 0.2], [0.34, 0.62], [0.325, 0.645], [0.3, 0.62], [0.29, 0.2], [0, 0.2]], C.orange);
   k.ring(0.342, 0.02, C.cream, { at: [0, 0.24, 0], rot: [Math.PI / 2, 0, 0] });
   k.ring(0.342, 0.02, C.cream, { at: [0, 0.31, 0], rot: [Math.PI / 2, 0, 0] });
   k.ring(0.17, 0.048, C.orange, { at: [0.33, 0.36, 0], rot: [0, 0, -Math.PI / 2] }, Math.PI);
-  k.puck(0.3, 0.03, C.maroon, [0, 0.54, 0]);
-  k.ring(0.13, 0.014, C.cream, { at: [0.02, 0.568, 0.02], rot: [Math.PI / 2, 0, 0.6] }, 4.4);
+  if (night) {
+    // Sisa kopi di dasar, bekas garis kopi di dinding dalam, dan tetesan di luar.
+    k.puck(0.285, 0.03, C.maroon, [0, 0.24, 0]);
+    for (const y of [0.4, 0.55]) k.ring(0.296, 0.012, C.maroon, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0] });
+    k.ball([0.03, 0.1, 0.02], C.maroon, [-0.12, 0.53, 0.315]).ball([0.022, 0.05, 0.02], C.maroon, [-0.02, 0.57, 0.335]);
+  } else {
+    k.puck(0.3, 0.03, C.maroon, [0, 0.54, 0]);
+    k.ring(0.13, 0.014, C.cream, { at: [0.02, 0.568, 0.02], rot: [Math.PI / 2, 0, 0.6] }, 4.4);
+  }
   // Sendok dan uap clay.
   k.tube([[-0.1, 0.07, 0.42], [0.2, 0.1, 0.42], [0.42, 0.13, 0.28]], 0.022, C.navy);
+  if (night) return;
   k.tube([[-0.07, 0.74, 0], [-0.13, 0.88, 0], [-0.03, 1.02, 0], [-0.09, 1.16, 0]], 0.028, C.white);
   k.tube([[0.09, 0.7, 0.02], [0.04, 0.8, 0.02], [0.12, 0.92, 0.02], [0.08, 1.02, 0.02]], 0.024, C.white);
 });
 
-const plant = model((k) => {
+const mug = { day: makeMug(false), night: makeMug(true) };
+
+export const plant = model((k) => {
   k.lathe([[0, 0], [0.34, 0], [0.4, 0.05], [0.52, 0.56], [0.56, 0.58], [0.58, 0.64], [0.57, 0.76], [0.5, 0.78], [0.47, 0.66], [0, 0.66]], C.blue);
   // Pita zig-zag di pot.
   for (let i = 0; i < 12; i++) {
@@ -139,11 +149,17 @@ const gamepad = model((k) => {
   });
 });
 
-const lampBody = model((k) => {
+/** Letak dan arah kap lampu, dipakai badan lampu dan cahayanya. */
+type Head = { at: [number, number, number]; rot: [number, number, number] };
+const DAY: Head = { at: [-0.42, 2.25, 0.1], rot: [0.25, 0, -0.5] };
+/** Malam hari kapnya diputar ke depan supaya bohlam yang menyala terlihat. */
+const NIGHT: Head = { at: DAY.at, rot: [-0.62, 0, -0.42] };
+
+const makeLamp = (pose: Head) => model((k) => {
   k.lathe([[0, 0], [0.46, 0], [0.5, 0.04], [0.48, 0.1], [0.2, 0.15], [0.09, 0.22], [0, 0.22]], C.maroon);
   k.puck(0.05, 0.05, C.sun, [0.24, 0.12, 0.18], undefined, 12);
   const elbow: [number, number, number] = [0.42, 1.35, 0];
-  const head: [number, number, number] = [-0.42, 2.25, 0.1];
+  const head = pose.at;
   for (const z of [-0.05, 0.05]) {
     k.tube([[0, 0.18, z], [elbow[0], elbow[1], z]], 0.036, C.navy, {}, 4);
     k.tube([[elbow[0], elbow[1], z], [head[0], head[1], head[2] + z]], 0.036, C.navy, {}, 4);
@@ -151,11 +167,30 @@ const lampBody = model((k) => {
   k.puck(0.1, 0.24, C.sun, [elbow[0], elbow[1], -0.12], [Math.PI / 2, 0, 0], 16);
   // Pegas kecil di lengan bawah.
   for (let i = 0; i < 7; i++) k.ring(0.055, 0.013, C.cream, { at: [0.1 + i * 0.03, 0.5 + i * 0.085, 0], rot: [Math.PI / 2 - 0.1, 0.3, 0] });
-  k.group({ at: head, rot: [0.25, 0, -0.5] }, () => {
+  k.group(pose, () => {
     k.lathe([[0.1, 0.16], [0.14, 0.14], [0.2, 0.02], [0.52, -0.42], [0.54, -0.47], [0.5, -0.47], [0.17, -0.02], [0, 0]], C.maroon);
     k.puck(0.09, 0.14, C.sun, [0, 0.1, 0], undefined, 14);
     k.ball([0.15, 0.17, 0.15], C.cream, [0, -0.2, 0]);
   });
+});
+
+const lampBody = { day: makeLamp(DAY), night: makeLamp(NIGHT) };
+
+/** Mulut kap terang dan bohlamnya menyembul sedikit. */
+const lampLight = model((k) => {
+  k.group(NIGHT, () => {
+    k.lathe([[0, -0.45], [0.47, -0.45], [0.47, -0.43], [0, -0.43]], C.sun);
+    k.ball([0.2, 0.2, 0.2], C.cream, [0, -0.45, 0]);
+  });
+});
+const lightMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+
+/** Pendar di sekitar kap lampu, hanya malam. */
+const lampHalo = new ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "varying vec2 vUv; void main(){ float a = pow(max(0.0, 1.0 - length(vUv - 0.5) * 2.0), 2.2); gl_FragColor = vec4(1.0, 0.76, 0.36, a * 0.55); }",
 });
 
 /** Yang ada di tanah: sandal, tas, pohon, bunga. */
@@ -190,9 +225,10 @@ const ON_DESK: Blob[] = [
   [1.95, -1.1, 1.2, 0.9, 0.05], [3.25, -1.25, 1, 1, "o"], [-3.38, 0.9, 1.05, 0.75, 0.28, 0.8],
 ];
 
-type Props = { station: number; image: ProjectImage; children?: ReactNode };
+type Props = { station: number; image: ProjectImage; night?: boolean; children?: ReactNode };
 
-export function Desk({ station, image, children }: Props) {
+export function Desk({ station, image, night = false, children }: Props) {
+  const time = night ? "night" : "day";
   return (
     <group>
       <Contact blobs={GROUND} size={[11, 8]} position-y={0.012} />
@@ -201,7 +237,7 @@ export function Desk({ station, image, children }: Props) {
       <group position-y={TOP}>
         <Reactive hit={[4.2, 2.9, 2.8]} lift={0.08} position={[-0.95, 0.04, -1]} rotation-y={-0.1}>
           <Pop station={station} delay={0.05}>
-            <Laptop station={station} delay={0.35} image={image} screenBg={C.sun} screenFg={C.navy} color={C.lilac} keys={C.cream} scale={1.28} />
+            <Laptop station={station} delay={0.35} image={image} screenBg={night ? C.blue : C.sun} screenFg={night ? C.cream : C.navy} color={C.lilac} keys={C.cream} scale={1.28} />
           </Pop>
         </Reactive>
         <Reactive hit={[1.9, 2.3, 1.7]} position={[-3.4, 0, -2.2]}>
@@ -211,10 +247,18 @@ export function Desk({ station, image, children }: Props) {
           <Pop station={station} delay={0.45}><Clay geometry={books()} /></Pop>
         </Reactive>
         <Reactive hit={[1.6, 2.5, 1.2]} position={[3.25, 0, -2.3]}>
-          <Pop station={station} delay={0.5}><Clay geometry={lampBody()} /></Pop>
+          <Pop station={station} delay={0.5}>
+            <Clay geometry={lampBody[time]()} />
+            {night && <mesh geometry={lampLight()} material={lightMaterial} />}
+            {night && (
+              <mesh material={lampHalo} position={[-0.52, 1.95, 0.32]} rotation={[-0.36, -0.3, 0]} renderOrder={4}>
+                <planeGeometry args={[2.6, 2.6]} />
+              </mesh>
+            )}
+          </Pop>
         </Reactive>
         <Reactive hit={[1.1, 1.1, 1.1]} position={[2.02, 0, -0.85]}>
-          <Pop station={station} delay={0.55}><Clay geometry={mug()} scale={1.08} /></Pop>
+          <Pop station={station} delay={0.55}><Clay geometry={mug[time]()} scale={1.08} /></Pop>
         </Reactive>
         <Reactive hit={[2, 0.6, 1.2]} position={[3.08, 0, -0.18]} rotation-y={-0.25}>
           <Pop station={station} delay={0.65}><Clay geometry={gamepad()} scale={0.8} /></Pop>

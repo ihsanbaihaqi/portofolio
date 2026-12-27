@@ -6,15 +6,15 @@ import { useCanvasTexture } from "./screen";
 
 type Props = Omit<ThreeElements["mesh"], "args"> & { text: string; size: [number, number]; bg?: string; fg?: string };
 
-/** Bidang bertulisan Archivo, untuk ditempel pada papan yang sudah dimodelkan. */
+/** Bidang bertulisan, untuk ditempel pada papan yang sudah dimodelkan. */
 export function SignFace({ text, size, bg = C.cream, fg = C.navy, ...props }: Props) {
   const [w, h] = size;
   const draw = useMemo(
     () => (ctx: CanvasRenderingContext2D, cw: number, ch: number) => {
       let px = ch * 0.62;
-      setFont(ctx, 800, px);
+      setFont(ctx, 700, px);
       const wide = ctx.measureText(text).width;
-      if (wide > cw * 0.88) setFont(ctx, 800, (px *= (cw * 0.88) / wide));
+      if (wide > cw * 0.88) setFont(ctx, 700, (px *= (cw * 0.88) / wide));
       ctx.fillStyle = fg;
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";

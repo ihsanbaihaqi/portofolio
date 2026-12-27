@@ -3,48 +3,56 @@
 Di awal sesi, baca BRIEF.md (permintaan lengkap) dan file ini. Baca juga @AGENTS.md: versi Next.js di sini lebih baru dari yang biasa dikenal, dokumentasinya ada di `node_modules/next/dist/docs/`.
 
 ## Aturan git (wajib)
-- Jangan pernah menjalankan git add, git commit, git push, membuat PR, atau deploy ke Vercel. Semua dilakukan manual oleh pemilik.
-- Selesai satu tahap: berhenti, jelaskan file yang berubah, beri saran pesan commit, tunggu "lanjut".
+Jangan pernah menjalankan git commit, git push, membuat PR, atau deploy ke Vercel. Semua dilakukan manual oleh pemilik. `git add` boleh, dengan aturan ini.
+
+Setiap akhir tahap, setelah semua uji lolos:
+1. Jalankan `git add` hanya untuk file yang berubah di tahap itu, sebutkan satu per satu, jangan pakai `git add .`.
+2. Tampilkan hasil `git status --short`.
+3. Jelaskan tiap file dalam satu baris: apa yang berubah.
+4. Beri perintah `git commit` yang siap disalin, lalu berhenti dan tunggu "lanjut".
 
 ## Tahap
-- [x] 1. Setup, token, data, scroll, rel, kamera dan railbus dengan objek sementara
-- [x] 2. Railbus, diorama pembuka, Klinik Mediva (gaya disetujui sebagai acuan)
-- [x] 3. GAMELAB dan Skripsi, menunggu persetujuan
-- [ ] 4. Pilah Yuk! dan gamenya, Proyek lain, Kontak
-- [ ] 5. /ringkas final, panel detail, tombol "Lihat gambar", ASET.md
-- [ ] 6. Versi HP, performa, aksesibilitas, SEO, cek build, langkah Vercel
+Konsep railbus dan clay (tahap 1 sampai 4 lama) diganti total oleh konsep AI dan IoT di branch `konsep-ai-iot`.
+- [x] A. Token, font, batas terang-gelap, pita, robot, Pembuka, Klinik Mediva, menunggu persetujuan
+- [ ] B. GAMELAB dan Skripsi
+- [ ] C. Pilah Yuk! dan gamenya, Proyek lain, Kontak. Hapus sisa kode railbus dan clay
+- [ ] D. /ringkas, panel detail, ASET.md
+- [ ] E. Versi HP, performa, aksesibilitas, SEO, cek build
 
-Posisi sekarang: tahap 3 selesai, menunggu persetujuan sebelum tahap 4. Jawaban detail proyek (stasiun 2 sampai 5) menyusul sebelum tahap 5 untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+Posisi sekarang: tahap A selesai, menunggu persetujuan. Stasiun 3 sampai 7 memakai `Sementara.tsx` (laptop dan robot). Jawaban detail proyek harus ada sebelum tahap D untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
 
-Catatan untuk tahap berikutnya:
-- `dioramas/Sementara.tsx` masih dipakai stasiun 5 sampai 7.
-- Kontak memakai ulang `shared/Desk.tsx` (versi malam, lampu menyala).
-- Di bawah 1024px tombol diletakkan tepat setelah subjudul supaya terlihat tanpa menggulir.
-- /ringkas baru kerangka.
+AI dan IoT hanya gaya visual. Jangan menulis bahwa pemilik berpengalaman di bidang itu. Machine learning hanya disebut di Skripsi.
 
 ## Token desain
-- Warna panel ada di `theme` tiap stasiun: #1E3BFF, #00564F, #7A1F2B, #15182B, #FF8A1F (teks #111111), #D9CCFF (teks #111111), #0E1B52. Selebihnya teks putih. Tambahan objek 3D: krem #FFF1DC, kuning #FFC93C. Hijau daun #1F8A6D adalah turunan terang dari hijau panel.
-- Font Archivo (wght, wdth). Judul `text-title`: 800, lebar 125%, clamp(32px, 4.2vw, 60px), lh 1.05, maksimal 4 baris. `text-subtitle`: 20 sampai 24px, 600. Isi 17px, lh 1.6, maksimal 55ch. Minimal 14px.
+- Panel berselang-seling lewat `tone` di portfolio.ts: terang #F4F6FA, teks #0B1020, aksen #C93A00; gelap #0A0E1A, teks #F5F7FB, aksen #FF7A45. Oranye #FF5A1F, biru es #9CC9FF hanya untuk cahaya tepi dan LED.
+- Font Plus Jakarta Sans. Judul `text-title`: 700, clamp(34px, 4.8vw, 68px), lh 1.05, -0.03em, maksimal 4 baris, satu frasa (`accent`) berwarna aksen. `text-subtitle`: 20 sampai 24px, 600. Isi 17px, lh 1.6, maksimal 55ch. Minimal 14px.
 - Lebar isi 1320px, 12 kolom, jarak kelipatan 8px. Mulai 1024px teks 5 kolom kiri; di bawahnya diorama 45svh di atas. Ukuran bingkai ada di variabel CSS `--header-h`, `--nav-h`, `--stage-h`, `--title-top`.
-- Tombol radius 12px, utama putih dengan teks #111111. Tanpa emoji, gradient neon, glassmorphism.
+- Tombol utama #FF5A1F dengan teks #0B1020, radius 12px. Tanpa emoji, gradient ungu, garis sirkuit, transmission, atau post-processing.
 
 ## Cara kerja
-- `src/data/portfolio.ts`: satu-satunya sumber isi.
-- `src/lib/travel.ts`: posisi perjalanan (0 sampai 6) di luar state React. `Journey.tsx` mengisinya dari scroll dan menulis `--p`, `--bg`, `--fg`, `--open`; canvas membacanya di useFrame.
-- `--open` membuka tirai kiri canvas saat melaju. Saat berhenti kolom teks selalu bersih dari objek 3D.
-- `src/three/railPath.ts`: bentuk rel dan jarak stasiun. `Stage.tsx`: kamera dan cahaya per jam. Satu file per diorama di `dioramas/`, didaftarkan di `World.tsx`.
-- `shared/kit.ts`: semua bentuk clay dibuat lewat `Kit` / `model()`, yang menggabungkannya menjadi satu geometri berwarna per-vertex (satu kit = satu draw call). `LOW` = versi ringan untuk HP dan layar di bawah 1024px. Benda baru wajib lewat sini.
-- `shared/`: Clay dan Contact (bayangan kontak, wajib untuk tiap benda di tanah atau meja), Pop, Reactive (reaksi kursor), Island, Laptop, Desk, Sign, nature, screen.
+- `src/data/portfolio.ts`: satu-satunya sumber isi, termasuk `cards` (maksimal tiga kartu keterangan). `bodyInCards` berarti `body` tidak ditulis lagi di kiri karena isinya sudah ada di kartu.
+- `src/lib/travel.ts`: `target` = posisi scroll asli, `current` = yang dihaluskan untuk kamera dan robot. `boundary()` memakai `target`, jadi batas warna selalu tepat di tepi panel.
+- Batas warna: `Journey.tsx` menulis `--cut`, `--fg-l`, `--fg-r`, dan memotong `.tone-light`. Elemen yang diam di layar (header, navigasi) memakai kelas `.wipe`. Di 3D, `updateTone()` mengisi `uCut` untuk semua shader.
+- `shared/surface.tsx`: semua material. Bentuk memakai nama material, bukan warna (`shell` grafit di terang dan putih di gelap; `shell2`, `shell3`, `stage` juga berbalik; sisanya tetap). LED tidak menerima cahaya. Tampilkan dengan `<Solid>`.
+- `shared/kit.ts`: `solid()` untuk objek baru. `model()` dan palet `C` adalah gaya clay lama.
+- `robot/shape.ts` (permukaan kepala, visor, mata), `robot/parts.ts` (kepala, badan, tangan), `robot/poses.ts` (pose tiap stasiun), `robot/Robot.tsx` (gerak). Robot hanya satu dan berpindah antar stasiun. Bayangannya memakai bola pengganti supaya hemat segitiga.
+- `Ribbon.tsx`: pita data. Titik kendali tiap stasiun ada di `PATHS`.
+- `Callouts.tsx` menggambar garis kartu ke objek (`TARGETS`), letak kartunya di `SPOTS` di `FactCards.tsx`. Kartu tidak boleh menutupi layar perangkat atau wajah robot.
+- `Stage.tsx`: sudut kamera tiap stasiun (`VIEWS`) dan cahaya studio. Kartu game Pilah Yuk! di laptop menumpang di kanan bawah, jadi kameranya dibingkai di atas kartu (`CARD`).
+- `--open` membuka tirai kiri canvas saat melaju. Saat berhenti kolom teks bersih dari objek 3D.
 - Teks di canvas 3D selalu lewat `useCanvasTexture`, yang menunggu `fontReady()`.
-- Bayangan menggambar geometri dua kali. Untuk objek rumit pakai bentuk pengganti (lihat `shadowBody` di Railbus) dan matikan castShadow pada hiasan tanah.
-- Tiap pulau punya siluet sendiri lewat prop `shape` di `Island` (lihat Gamelab dan Skripsi). Pilah Yuk!, Proyek lain, dan Kontak juga harus berbeda.
-- Gerak kecil (kain, ombak, perahu, jalur pohon, kunang-kunang) selalu memeriksa `travel.reduced` dan berhenti saat stasiunnya jauh.
-- Fiber menyalin nilai `uniforms` dan `instanceMatrix` yang diberikan sebagai prop. Untuk nilai yang dipakai bersama, buat material utuh atau pasang lewat ref.
+- Game Pilah Yuk!: keadaan ada di `src/lib/game.ts`, tombolnya di `SortGame.tsx`. Bagian 3D-nya dibangun lagi di tahap C. Klik 3D diabaikan kalau digeser, mengenai tombol atau kartu HTML, atau stasiunnya belum berhenti.
+- Gerak kecil selalu memeriksa `travel.reduced`. Fiber menyalin nilai `uniforms` yang diberikan sebagai prop, jadi buat material utuh.
+- Belum terpakai dan dihapus di tahap C: `Railbus.tsx`, `Track.tsx`, `railPath.ts`, diorama Gamelab, Skripsi, Pilah, ProyekLain, Kontak yang lama, dan di `shared/`: clay, Cloth, Desk, Island, Laptop, Phone, nature, post, trash. Pakai ulang yang cocok lebih dulu (Cloth, logika pohon keputusan, trash).
 - Batas segitiga: tiap stasiun 140 ribu di laptop, puncak saat melaju 150 ribu, HP 75 ribu. Batas draw call: 150 di laptop, 75 di HP. Bayangan hanya di desktop.
 
 ## Pemeriksaan
+Tiap tahap: screenshot jarak dekat, tiga ukuran layar, dan satu saat batas warna melewati robot. Bandingkan dengan suasana referensi (folder `referensi/`, tidak masuk git), sebutkan tiga kelemahan terbesar, perbaiki, ambil ulang.
+
 Dengan `npm run dev` menyala:
 - `node scripts/shot.mjs <folder>`: screenshot 360, 768, 1440 dan angka render (angka hanya ada di mode development)
 - `node scripts/close.mjs <folder>`: screenshot jarak dekat objek 3D
-- `node scripts/check.mjs <url> <folder>`: uji navigasi, reduced motion, tanpa WebGL
+- `node scripts/check.mjs <url> <folder>`: uji navigasi, batas warna, reduced motion, tanpa WebGL
+- `node scripts/game.mjs <url> <folder> [nama uji]`: uji game (benar, salah, main lagi, keyboard, 3D, sentuh, swipe). Posisi tempat sampah di layar ditulis di `SPOT`; ubah kalau kamera atau letaknya berubah. Selama `BINS_3D` false, uji tempat sampah 3D dilewati; ubah ke true di tahap C
+- Jalankan check dan game bergantian, bukan bersamaan, karena berebut GPU
 Lalu `npm run lint` dan `npm run build`.

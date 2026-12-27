@@ -2,12 +2,12 @@ import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, Euler, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry,
   Matrix4, Path, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
+import { LOW } from "./device";
+import { matIndex } from "./surface";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-/** Perangkat kecil memakai geometri yang lebih ringan dan tanpa bayangan real-time. */
-export const LOW =
-  typeof window !== "undefined" && (window.innerWidth < 1024 || window.matchMedia("(pointer: coarse)").matches);
+export { LOW };
 
 /** Palet objek 3D: warna panel, ditambah krem, kuning, dan hijau daun. */
 export const C = {
@@ -63,18 +63,31 @@ export class Kit {
   /** Kalau diisi, tiap titik mendapat atribut "tag" untuk dibaca shader. */
   tagger: ((v: Vector3) => number) | null = null;
   private bend: ((v: Vector3) => void) | null = null;
+  private relight = false;
+
+  /** solid: warna diganti nama material dari surface.ts, disimpan sebagai atribut "mat". */
+  constructor(private solid = false) {}
 
   add(geometry: BufferGeometry, color: string, place: Place = {}) {
-    const g = flat(geometry).clone().applyMatrix4(matrix(place));
-    const p = g.attributes.position;
+    let g = flat(geometry).clone().applyMatrix4(matrix(place));
+    let p = g.attributes.position;
     if (this.bend) {
       const v = new Vector3();
       for (let i = 0; i < p.count; i++) {
         this.bend(v.fromBufferAttribute(p, i));
         p.setXYZ(i, v.x, v.y, v.z);
       }
+      if (this.relight) {
+        g = toCreasedNormals(g, 0.9);
+        p = g.attributes.position;
+      }
     }
     g.applyMatrix4(this.stack[this.stack.length - 1]);
+    if (this.solid) {
+      g.setAttribute("mat", new Float32BufferAttribute(new Float32Array(p.count).fill(matIndex(color)), 1));
+      this.parts.push(g);
+      return this;
+    }
     const { r, g: gr, b } = new Color(color);
     const colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) colors.set([r * this.glow, gr * this.glow, b * this.glow], i * 3);
@@ -97,9 +110,10 @@ export class Kit {
     return this;
   }
 
-  /** Membengkokkan setiap titik dari bagian di dalam fn. */
-  deform(bend: (v: Vector3) => void, fn: () => void) {
+  /** Membengkokkan setiap titik dari bagian di dalam fn. relight: hitung ulang cahaya, untuk lengkungan besar. */
+  deform(bend: (v: Vector3) => void, fn: () => void, relight = false) {
     this.bend = bend;
+    this.relight = relight;
     fn();
     this.bend = null;
     return this;
@@ -128,7 +142,9 @@ export class Kit {
   }
 
   ball(size: number | V3, color: string, at?: V3, rot?: V3) {
-    const g = cached("ball", () => new SphereGeometry(1, LOW ? 8 : 12, LOW ? 5 : 8));
+    // Benda kecil cukup kasar, yang besar harus bulat mulus.
+    const big = this.solid && !LOW && Math.max(...[size].flat()) > 0.09;
+    const g = cached(`ball${big}`, () => new SphereGeometry(1, big ? 24 : LOW ? 8 : 12, big ? 14 : LOW ? 5 : 8));
     return this.add(g, color, { at, rot, s: size });
   }
 
@@ -170,17 +186,20 @@ export class Kit {
 }
 
 /** Geometri dibuat sekali saat pertama dipakai, lalu dipakai bersama. */
-export function model(make: (k: Kit) => void): () => BufferGeometry {
+export function model(make: (k: Kit) => void, isSolid = false): () => BufferGeometry {
   let g: BufferGeometry | null = null;
   return () => {
     if (!g) {
-      const k = new Kit();
+      const k = new Kit(isSolid);
       make(k);
       g = k.build();
     }
     return g;
   };
 }
+
+/** Sama dengan model(), untuk objek bergaya baru yang memakai <Solid>. */
+export const solid = (make: (k: Kit) => void) => model(make, true);
 
 function trace<T extends Path>(p: T, w: number, h: number, r: number, cx = 0, cy = 0): T {
   const x = cx - w / 2;
@@ -203,6 +222,25 @@ export function withHoles(shape: Shape, holes: [w: number, h: number, r: number,
 }
 export const frameShape = (w: number, h: number, r: number, t: number) =>
   withHoles(roundRect(w, h, r), [[w - t * 2, h - t * 2, Math.max(r - t, 0.005), 0, 0]]);
+
+/** Segi banyak dengan sudut membulat sebesar r. */
+export function roundPoly(points: V2[], r: number) {
+  const s = new Shape();
+  points.forEach((p, i) => {
+    const toward = ([x, y]: V2): V2 => {
+      const d = Math.hypot(x - p[0], y - p[1]);
+      const t = Math.min(r / d, 0.5);
+      return [p[0] + (x - p[0]) * t, p[1] + (y - p[1]) * t];
+    };
+    const from = toward(points[(i + points.length - 1) % points.length]);
+    const to = toward(points[(i + 1) % points.length]);
+    if (i) s.lineTo(...from);
+    else s.moveTo(...from);
+    s.quadraticCurveTo(...p, ...to);
+  });
+  s.closePath();
+  return s;
+}
 
 /** Tanda tambah dengan lebar lengan t. */
 export function plusShape(size: number, t: number) {

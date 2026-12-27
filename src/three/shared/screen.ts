@@ -7,7 +7,7 @@ import { LOW } from "./kit";
 const isDev = process.env.NODE_ENV === "development";
 
 /**
- * Tekstur dari canvas. Latar digambar langsung, teksnya menyusul begitu Archivo siap,
+ * Tekstur dari canvas. Latar digambar langsung, teksnya menyusul begitu font siap,
  * jadi font cadangan tidak pernah sempat terlihat.
  */
 export function useCanvasTexture(
@@ -53,19 +53,22 @@ function drawName(ctx: CanvasRenderingContext2D, image: ProjectImage, fg: string
   const pad = unit * 8;
   ctx.fillStyle = fg;
 
-  // Rel kecil di bagian bawah, menyambung dengan tema perjalanan.
-  const railY = h - unit * 16;
-  for (let x = unit; x < w; x += unit * 5) ctx.fillRect(x, railY, unit * 1.2, unit * 7);
-  ctx.fillRect(0, railY + unit * 1.2, w, unit);
-  ctx.fillRect(0, railY + unit * 4.8, w, unit);
+  // Pita data di bagian bawah, sama dengan yang menyambungkan semua stasiun.
+  const lineY = h - unit * 16;
+  ctx.strokeStyle = "#FF5A1F";
+  ctx.lineWidth = unit * 3.4;
+  ctx.beginPath();
+  ctx.moveTo(-unit * 4, lineY + unit * 6);
+  ctx.bezierCurveTo(w * 0.3, lineY + unit * 10, w * 0.55, lineY - unit * 9, w + unit * 4, lineY - unit);
+  ctx.stroke();
 
   let size = unit * 16;
   const words = image.name.split(" ");
-  setFont(ctx, 800, size);
+  setFont(ctx, 700, size);
   const widest = Math.max(...words.map((word) => ctx.measureText(word).width));
   if (widest > w - pad * 2) {
     size *= (w - pad * 2) / widest;
-    setFont(ctx, 800, size);
+    setFont(ctx, 700, size);
   }
   const lines: string[] = [];
   for (const word of words) {
@@ -73,13 +76,15 @@ function drawName(ctx: CanvasRenderingContext2D, image: ProjectImage, fg: string
     if (lines.length && ctx.measureText(joined).width <= w - pad * 2) lines[lines.length - 1] = joined;
     else lines.push(word);
   }
-  lines.forEach((line, i) => ctx.fillText(line, pad, pad + size * (0.85 + i * 1.05)));
+  // Di HP, nama turun ke bawah kamera depan.
+  const top = image.device === "phone" ? unit * 24 : pad;
+  lines.forEach((line, i) => ctx.fillText(line, pad, top + size * (0.85 + i * 1.05)));
 
   if (isDev && image.file) {
     const need = imageSize[image.device];
     setFont(ctx, 600, unit * 4);
-    ctx.fillText(image.file, pad, railY - unit * 10);
-    ctx.fillText(`${need.width} x ${need.height}`, pad, railY - unit * 4.5);
+    ctx.fillText(image.file, pad, lineY - unit * 10);
+    ctx.fillText(`${need.width} x ${need.height}`, pad, lineY - unit * 4.5);
   }
 }
 

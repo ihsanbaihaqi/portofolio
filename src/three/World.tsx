@@ -5,40 +5,34 @@ import { type ComponentType, type RefObject, useEffect, useRef, useState } from 
 import { type Group, Mesh, NeutralToneMapping, Texture } from "three";
 import { type StationId, stations } from "@/data/portfolio";
 import { travel } from "@/lib/travel";
-import { Gamelab } from "./dioramas/Gamelab";
-import { Klinik } from "./dioramas/Klinik";
+import { Callouts } from "./Callouts";
+import { BukuKia, Klinik } from "./dioramas/Klinik";
 import { Pembuka } from "./dioramas/Pembuka";
 import { Sementara } from "./dioramas/Sementara";
-import { Skripsi } from "./dioramas/Skripsi";
-import { Railbus } from "./Railbus";
-import { CameraRig, Daylight } from "./Stage";
-import { Track } from "./Track";
-import { SPACING } from "./railPath";
-import { LOW } from "./shared/kit";
+import { SPACING } from "./layout";
+import { Ribbon } from "./Ribbon";
+import { Robot } from "./robot/Robot";
+import { LOW } from "./shared/device";
+import { CameraRig, StudioLight } from "./Stage";
 
-const DIORAMAS: Partial<Record<StationId, ComponentType<{ station: number }>>> = {
+const DIORAMAS: Record<StationId, ComponentType<{ station: number }>> = {
   pembuka: Pembuka,
   "klinik-mediva": Klinik,
-  gamelab: Gamelab,
-  skripsi: Skripsi,
+  gamelab: Sementara,
+  skripsi: Sementara,
+  "pilah-yuk": Sementara,
+  "proyek-lain": Sementara,
+  kontak: Sementara,
 };
 
 /** Hanya stasiun yang mungkin terlihat yang ikut digambar. */
 function StationSlot({ index }: { index: number }) {
-  const Diorama = DIORAMAS[stations[index].id] ?? Sementara;
+  const Diorama = DIORAMAS[stations[index].id];
   const diorama = useRef<Group>(null);
-  const track = useRef<Group>(null);
   useFrame(() => {
-    const away = Math.abs(travel.current - index);
-    if (diorama.current) diorama.current.visible = away < 1;
-    if (track.current) track.current.visible = away < 1.3;
+    if (diorama.current) diorama.current.visible = Math.abs(travel.current - index) < 1;
   });
-  return (
-    <>
-      <group ref={diorama} position-x={index * SPACING}><Diorama station={index} /></group>
-      <group ref={track}><Track station={index} /></group>
-    </>
-  );
+  return <group ref={diorama} position-x={index * SPACING}><Diorama station={index} /></group>;
 }
 
 /** Menyiapkan shader semua stasiun setelah pembuka tersusun, supaya kunjungan pertama tidak tersendat. */
@@ -84,9 +78,11 @@ export default function World({ eventSource }: { eventSource: RefObject<HTMLDivE
       gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, powerPreference: "high-performance" }}
     >
       <CameraRig />
-      <Daylight shadows={!LOW} />
+      <StudioLight shadows={!LOW} />
       {stations.map((s, i) => <StationSlot key={s.id} index={i} />)}
-      <Railbus />
+      <Ribbon />
+      <Robot held={{ station: 1, node: <BukuKia /> }} />
+      <Callouts />
       <Warmup />
       {process.env.NODE_ENV === "development" && <DevStats />}
     </Canvas>

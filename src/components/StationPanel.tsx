@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { profile, type Station } from "@/data/portfolio";
+import { profile, type Station, tones } from "@/data/portfolio";
 import { CopyEmail } from "./CopyEmail";
 import { DeviceFrame } from "./DeviceFrame";
+import { FactCards } from "./FactCards";
+import { SortGame } from "./SortGame";
 
 function Actions({ station, onStart }: { station: Station; onStart: () => void }) {
   if (station.id === "pembuka") {
@@ -27,39 +29,53 @@ function Actions({ station, onStart }: { station: Station; onStart: () => void }
   ));
 }
 
+function Title({ text, accent }: { text: string; accent: string }) {
+  const [before, after] = text.split(accent);
+  return <>{before}<span className="whitespace-nowrap text-(--panel-accent)">{accent}</span>{after}</>;
+}
+
 type Props = { station: Station; onStart: () => void };
 
 export function StationPanel({ station, onStart }: Props) {
   const Heading = station.id === "pembuka" ? "h1" : "h2";
   const titleId = `judul-${station.id}`;
   const hasActions = station.links.length > 0 || station.id === "pembuka" || station.id === "kontak";
+  const tone = tones[station.tone];
+  const hasCards = station.cards.length > 0;
   return (
     <section
       id={station.id}
       aria-labelledby={titleId}
       className="panel"
-      style={{ "--panel-bg": station.theme.bg, "--panel-fg": station.theme.fg } as React.CSSProperties}
+      style={{ "--panel-bg": tone.bg, "--panel-fg": tone.fg, "--panel-accent": tone.accent } as React.CSSProperties}
     >
       {station.images.length > 0 && (
-        <div className="panel-fallback absolute inset-x-(--gutter) top-(--header-h) h-[calc(var(--stage-h)-var(--header-h)-8px)] items-center justify-center gap-4 lg:right-(--gutter) lg:bottom-(--nav-h) lg:left-[46%] lg:h-auto">
+        <div
+          className={`panel-fallback absolute inset-x-(--gutter) top-(--header-h) h-[calc(var(--stage-h)-var(--header-h)-8px)] items-center justify-center gap-4 lg:right-(--gutter) lg:left-[46%] lg:h-auto ${
+            station.id === "pilah-yuk" ? "lg:bottom-[calc(var(--nav-h)+224px)]" : "lg:bottom-(--nav-h)"
+          }`}
+        >
           {station.images.map((image) => <DeviceFrame key={image.file} image={image} />)}
         </div>
       )}
+      {hasCards && <FactCards station={station} />}
       <div className="panel-body" data-panel-body>
         <div className="wrap-content grid grid-cols-12 pt-(--title-top) pb-10">
           <div className="col-span-12 flex flex-col items-start lg:col-span-5" data-panel-text>
-            <p className="inline-block rounded-lg border-2 border-current px-3 py-1 text-[15px] leading-tight font-bold">
+            <p className="flex items-center gap-2 text-[15px] leading-[34px] font-semibold">
+              <span className="size-2 rounded-full bg-ember" aria-hidden="true" />
               {station.plate}
             </p>
-            <Heading id={titleId} className="text-title mt-2 lg:mt-4">{station.title}</Heading>
+            <Heading id={titleId} className="text-title mt-2 lg:mt-4"><Title text={station.title} accent={station.accent} /></Heading>
+            {station.id === "pilah-yuk" && <SortGame />}
             <p className="text-subtitle mt-2 lg:mt-6">{station.subtitle}</p>
-            {/* Di HP tombol langsung setelah subjudul supaya terlihat tanpa menggulir. */}
+            {/* Di HP dan layar laptop yang pendek, tombol langsung setelah subjudul supaya terlihat tanpa menggulir. */}
             {hasActions && (
-              <div className="mt-3 flex flex-wrap gap-3 lg:order-last lg:mt-8">
+              <div className="mt-3 flex flex-wrap gap-3 lg:order-last lg:mt-8 [@media(max-height:760px)]:order-none [@media(max-height:760px)]:mt-4">
                 <Actions station={station} onStart={onStart} />
               </div>
             )}
-            {station.body && <p className="mt-4 max-w-[55ch] lg:mt-4">{station.body}</p>}
+            {station.body && !station.bodyInCards && <p className="mt-4 max-w-[55ch] lg:mt-4">{station.body}</p>}
             {station.items.length > 0 && (
               <dl className="mt-4 grid gap-3 lg:mt-6">
                 {station.items.map((item) => (
@@ -70,7 +86,17 @@ export function StationPanel({ station, onStart }: Props) {
                 ))}
               </dl>
             )}
-            {station.tech.length > 0 && (
+            {hasCards && (
+              <dl className="fact-rows mt-4 grid gap-2 lg:hidden">
+                {station.cards.map((card) => (
+                  <div key={card.label}>
+                    <dt className="inline font-bold">{card.label}: </dt>
+                    <dd className="inline">{card.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {!hasCards && station.tech.length > 0 && (
               <p className="mt-3 max-w-[55ch] lg:mt-4">
                 <span className="font-bold">Teknologi:</span> {station.tech.join(", ")}
               </p>

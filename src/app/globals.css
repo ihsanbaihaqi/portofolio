@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
 
-  --color-ink: #111111;
-  --color-cream: #fff1dc;
-  --color-sun: #ffc93c;
+  --color-ink: #0b1020;
+  --color-paper: #f4f6fa;
+  --color-ember: #ff5a1f;
+  --color-ice: #9cc9ff;
 
   --breakpoint-*: initial;
   --breakpoint-md: 768px;
@@ -53,11 +54,10 @@ body {
 }
 
 @utility text-title {
-  font-size: clamp(32px, 4.2vw, 60px);
-  font-weight: 800;
-  font-stretch: 125%;
+  font-size: clamp(34px, 4.8vw, 68px);
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -89,24 +89,20 @@ body {
 }
 
 @utility btn-primary {
-  background: #ffffff;
+  background: var(--color-ember);
   color: var(--color-ink);
   &:hover {
-    background: var(--color-cream);
+    background: #ff7a45;
   }
   &:focus-visible {
-    outline-color: var(--fg);
+    outline-color: var(--panel-fg);
   }
 }
 
 @utility btn-outline {
   box-shadow: inset 0 0 0 2px currentColor;
   &:hover {
-    background: var(--fg);
-    color: var(--bg);
-  }
-  &:focus-visible {
-    outline-color: var(--fg);
+    background: color-mix(in srgb, currentColor 14%, transparent);
   }
 }
 
@@ -117,8 +113,52 @@ body {
   inset: 0;
   height: 100dvh;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--tone-bg);
+}
+
+/*
+ * Batas terang dan gelap. Dua latar penuh bertumpuk; yang kanan dipotong tepat di --cut,
+ * jadi warnanya tidak pernah tercampur. Hiasan latar diam di tempatnya.
+ */
+.tone {
+  position: absolute;
+  inset: 0;
+}
+
+.tone-light {
+  background:
+    radial-gradient(46vw 60vh at 74% 42%, rgb(255 90 31 / 0.16), transparent 70%),
+    radial-gradient(40vw 50vh at 100% 100%, rgb(156 201 255 / 0.28), transparent 70%),
+    #f4f6fa;
+}
+
+.tone-dark {
+  background:
+    radial-gradient(42vw 56vh at 76% 38%, rgb(156 201 255 / 0.13), transparent 70%),
+    radial-gradient(34vw 40vh at 100% 100%, rgb(255 90 31 / 0.12), transparent 70%),
+    #0a0e1a;
+}
+
+/* Garis cahaya di batas, hanya terlihat selama batasnya ada di layar. */
+.tone-edge {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: var(--color-ember);
+  box-shadow: 0 0 24px 4px rgb(255 90 31 / 0.45);
+  transform: translateX(calc(var(--cut) - 1px));
+  opacity: var(--open, 0);
+}
+
+/* Di bawah 1024px objek 3D ada di atas, jadi cahayanya habis sebelum teks dimulai. */
+@media (max-width: 1023px) {
+  .tone-light {
+    background: radial-gradient(80vw 21svh at 60% 22svh, rgb(255 90 31 / 0.16), transparent 100%), #f4f6fa;
+  }
+  .tone-dark {
+    background: radial-gradient(80vw 21svh at 60% 22svh, rgb(156 201 255 / 0.14), transparent 100%), #0a0e1a;
+  }
 }
 
 .journey-canvas {
@@ -130,15 +170,15 @@ body {
 
 /*
  * Saat berhenti, kolom teks bersih dari objek 3D. Saat melaju (--open menuju 1)
- * teks memudar dan tirainya terbuka, jadi railbus terlihat di seluruh layar.
+ * teks memudar dan tirainya terbuka, jadi pita dan robot terlihat di seluruh layar.
  */
 @media (min-width: 1024px) {
   .journey-canvas {
     --content: min(1320px, 100vw - 2 * var(--gutter));
     --edge: calc((50vw - var(--content) / 2 + var(--content) * 5 / 12) * (1 - var(--open, 0)));
     mask:
-      linear-gradient(90deg, transparent calc(var(--edge) - 8px), #000 calc(var(--edge) + 20px * (1 - var(--open, 0)))),
-      linear-gradient(0deg, transparent, #000 32px);
+      linear-gradient(90deg, transparent calc(var(--edge) - 8px), #000 calc(var(--edge) + 88px * (1 - var(--open, 0)))),
+      linear-gradient(0deg, transparent, #000 48px);
     mask-composite: intersect;
   }
 }
@@ -202,17 +242,106 @@ body {
   display: flex;
 }
 
-/* ---------- Navigasi rel ---------- */
+/* ---------- Kartu keterangan ---------- */
 
-.rail-line {
-  height: 14px;
-  background:
-    linear-gradient(currentColor, currentColor) 0 2px / 100% 2px no-repeat,
-    linear-gradient(currentColor, currentColor) 0 10px / 100% 2px no-repeat,
-    repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 12px);
-  opacity: 0.55;
+/* Kartu butuh objek 3D untuk ditunjuk. Tanpa WebGL isinya tampil sebagai baris biasa. */
+.journey[data-webgl="none"] [data-cards] {
+  display: none;
 }
 
-.rail-marker {
+.journey[data-webgl="none"] .fact-rows {
+  display: grid;
+}
+
+.fact-card {
+  position: absolute;
+  width: max-content;
+  max-width: 208px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--panel-fg) 22%, transparent);
+  background: color-mix(in srgb, var(--panel-bg) 94%, transparent);
+  line-height: 1.35;
+}
+
+.fact-card dt {
+  font-size: 14px;
+  color: var(--panel-accent);
+  font-weight: 600;
+}
+
+.fact-card dd {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- Warna yang ikut terbelah di batas ---------- */
+
+/*
+ * Header dan navigasi diam di layar, sedangkan batasnya lewat di bawahnya. Tiap elemen
+ * diwarnai gradient bertepi keras di posisi batas. --x adalah letak elemen dari kiri layar.
+ */
+.wipe {
+  --ink: linear-gradient(90deg, var(--fg-l) calc(var(--cut) - var(--x, 0px)), var(--fg-r) 0);
+  background: var(--ink);
+}
+
+.wipe-text {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.wipe:focus-visible,
+:has(> .wipe):focus-visible {
+  outline-color: var(--fg);
+}
+
+.chevron {
+  width: 24px;
+  height: 24px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 5 7 7-7 7'/%3E%3C/svg%3E") center / contain;
+}
+
+.chevron-back {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5-7 7 7 7'/%3E%3C/svg%3E");
+}
+
+/* ---------- Navigasi garis data ---------- */
+
+.data-line {
+  height: 2px;
+  opacity: 0.35;
+}
+
+/* Bagian yang sudah dilewati, dengan titik cahaya yang mengalir. */
+.data-done {
+  height: 4px;
+  border-radius: 2px;
+  width: calc((0.5 + var(--p, 0)) / var(--stops) * 100%);
+  background:
+    radial-gradient(circle, #ffe3d6 0 1.5px, transparent 2px) 0 50% / 64px 4px repeat-x,
+    var(--color-ember);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .data-done {
+    animation: aliran 2.4s linear infinite;
+  }
+}
+
+@keyframes aliran {
+  to {
+    background-position: 64px 50%, 0 0;
+  }
+}
+
+.data-node {
+  width: 12px;
+  height: 12px;
+  mask: radial-gradient(circle, transparent 0 3px, #000 3.5px 5.500px, transparent 6px);
+}
+
+.data-marker {
   left: calc((0.5 + var(--p, 0)) / var(--stops) * 100%);
 }

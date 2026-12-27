@@ -1,0 +1,56 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { Vector3 } from "three";
+import { type StationId, stations } from "@/data/portfolio";
+import { smoothstep, travel } from "@/lib/travel";
+import { SPACING } from "./layout";
+import type { V3 } from "./shared/kit";
+
+/** Bagian objek 3D yang ditunjuk tiap kartu, urutannya sama dengan `cards` di portfolio.ts. */
+const TARGETS: Partial<Record<StationId, V3[]>> = {
+  "klinik-mediva": [[-0.9, 3.05, -1.2], [4.05, 1.15, 3], [-3.6, 0.2, 2.1]],
+};
+
+type Line = { station: number; at: Vector3; card: HTMLElement; path: SVGPathElement; dot: SVGCircleElement; box: HTMLElement };
+const v = new Vector3();
+
+/** Menggambar garis dari kartu HTML ke bagian objek 3D. */
+export function Callouts() {
+  const size = useThree((s) => s.size);
+  const lines = useRef<Line[]>([]);
+  useEffect(() => {
+    lines.current = stations.flatMap((s, station) => {
+      const box = document.querySelector<HTMLElement>(`[data-cards="${s.id}"]`);
+      if (!box) return [];
+      return [...box.querySelectorAll<HTMLElement>(".fact-card")].flatMap((card, i) => {
+        const g = box.querySelectorAll("g")[i];
+        const path = g?.querySelector("path");
+        const dot = g?.querySelector("circle");
+        const at = TARGETS[s.id]?.[i];
+        return path && dot && at ? [{ station, at: new Vector3(...at).add(v.set(station * SPACING, 0, 0)), card, path, dot, box }] : [];
+      });
+    });
+  }, []);
+  useFrame(({ camera }) => {
+    for (const { station, at, card, path, dot, box } of lines.current) {
+      const away = Math.abs(travel.current - station);
+      const show = smoothstep(0.03, 0, away);
+      path.setAttribute("opacity", String(show));
+      dot.setAttribute("opacity", String(show));
+      if (show === 0) continue;
+      v.copy(at).project(camera);
+      const x = ((v.x + 1) / 2) * size.width - box.offsetLeft;
+      const y = ((1 - v.y) / 2) * size.height - box.offsetTop;
+      const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = card;
+      // Keluar dari sisi kartu yang paling dekat, lalu menekuk sekali.
+      const side = x > l + w ? l + w : x < l ? l : null;
+      const sx = side ?? Math.min(Math.max(x, l + 16), l + w - 16);
+      const sy = side === null ? (y > t ? t + h : t) : t + h / 2;
+      const knee = side === null ? `L${sx} ${sy + (y - sy) * 0.4}` : `L${sx + (x - sx) * 0.45} ${sy}`;
+      path.setAttribute("d", `M${sx} ${sy} ${knee} L${x} ${y}`);
+      dot.setAttribute("cx", String(x));
+      dot.setAttribute("cy", String(y));
+    }
+  });
+  return null;
+}

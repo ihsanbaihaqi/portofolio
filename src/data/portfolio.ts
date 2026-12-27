@@ -25,6 +25,8 @@ export type ProjectDetail = {
 
 export type ProjectItem = { name: string; description: string };
 
+export type Fact = { label: string; value: string };
+
 export type StationLink = { label: string; href: string };
 
 export type StationId =
@@ -39,9 +41,9 @@ export type StationId =
 export type Station = {
   /** Dipakai sebagai hash URL. */
   id: StationId;
-  /** Nama di navigasi rel. */
+  /** Nama di navigasi garis data. */
   nav: string;
-  /** Teks papan nama di atas judul. */
+  /** Label kecil di atas judul. */
   plate: string;
   title: string;
   subtitle: string;
@@ -52,11 +54,21 @@ export type Station = {
   images: ProjectImage[];
   /** null untuk stasiun yang memang tidak punya panel detail. */
   detail: ProjectDetail | null;
-  theme: { bg: string; fg: string };
+  tone: Tone;
+  /** Bagian judul yang memakai warna aksen. */
+  accent: string;
+  /** Kartu keterangan di sekitar objek 3D, maksimal tiga. Di bawah 1024px menjadi baris biasa. */
+  cards: Fact[];
+  /** Isi `body` sudah ada di kartu, jadi tidak ditulis dua kali di halaman 3D. */
+  bodyInCards?: boolean;
 };
 
-const WHITE = "#FFFFFF";
-const INK = "#111111";
+/** Dua sisi website. Panel berselang-seling di antara keduanya. */
+export const tones = {
+  light: { bg: "#F4F6FA", fg: "#0B1020", accent: "#C93A00" },
+  dark: { bg: "#0A0E1A", fg: "#F5F7FB", accent: "#FF7A45" },
+} as const;
+export type Tone = keyof typeof tones;
 
 const emptyDetail = (): ProjectDetail => ({
   problem: null,
@@ -98,7 +110,9 @@ export const stations: Station[] = [
     links: [],
     images: [],
     detail: null,
-    theme: { bg: "#1E3BFF", fg: WHITE },
+    tone: "light",
+    accent: "Baihaqi",
+    cards: [],
   },
   {
     id: "klinik-mediva",
@@ -128,7 +142,14 @@ export const stations: Station[] = [
       },
     ],
     detail: emptyDetail(),
-    theme: { bg: "#00564F", fg: WHITE },
+    tone: "dark",
+    accent: "Klinik Mediva",
+    cards: [
+      { label: "Peran", value: "Project Manager, tim lima orang" },
+      { label: "Modul saya", value: "Buku KIA Interaktif" },
+      { label: "Teknologi", value: "Laravel 11" },
+    ],
+    bodyInCards: true,
   },
   {
     id: "gamelab",
@@ -163,7 +184,9 @@ export const stations: Station[] = [
       },
     ],
     detail: emptyDetail(),
-    theme: { bg: "#7A1F2B", fg: WHITE },
+    tone: "light",
+    accent: "wisata pesisir",
+    cards: [],
   },
   {
     id: "skripsi",
@@ -190,7 +213,9 @@ export const stations: Station[] = [
       },
     ],
     detail: emptyDetail(),
-    theme: { bg: "#15182B", fg: WHITE },
+    tone: "dark",
+    accent: "jurusan kuliah",
+    cards: [],
   },
   {
     id: "pilah-yuk",
@@ -212,7 +237,9 @@ export const stations: Station[] = [
       },
     ],
     detail: emptyDetail(),
-    theme: { bg: "#FF8A1F", fg: INK },
+    tone: "light",
+    accent: "sambil main",
+    cards: [],
   },
   {
     id: "proyek-lain",
@@ -262,7 +289,9 @@ export const stations: Station[] = [
       },
     ],
     detail: null,
-    theme: { bg: "#D9CCFF", fg: INK },
+    tone: "dark",
+    accent: "web organisasi",
+    cards: [],
   },
   {
     id: "kontak",
@@ -279,8 +308,34 @@ export const stations: Station[] = [
     links: [],
     images: [],
     detail: null,
-    theme: { bg: "#0E1B52", fg: WHITE },
+    tone: "light",
+    accent: "bekerja sama",
+    cards: [],
   },
 ];
+
+/* ---------- Game mini Pilah Yuk! ---------- */
+
+export type BinId = "organik" | "anorganik" | "b3";
+export type TrashId = "daun" | "pisang" | "botol" | "kaleng" | "baterai" | "lampu";
+export type Trash = { id: TrashId; name: string; bin: BinId; /** Muncul kalau jawaban salah. */ hint: string };
+
+export const sorting: { note: string; intro: string; bins: { id: BinId; name: string }[]; trash: Trash[] } = {
+  note: "Versi mini untuk website ini",
+  intro: "Pilih tempat sampahnya. B3 adalah bahan berbahaya dan beracun.",
+  bins: [
+    { id: "organik", name: "Organik" },
+    { id: "anorganik", name: "Anorganik" },
+    { id: "b3", name: "B3" },
+  ],
+  trash: [
+    { id: "daun", name: "Daun kering", bin: "organik", hint: "Daun kering berasal dari tumbuhan dan mudah membusuk." },
+    { id: "pisang", name: "Kulit pisang", bin: "organik", hint: "Kulit pisang adalah sisa makanan yang bisa menjadi kompos." },
+    { id: "botol", name: "Botol plastik", bin: "anorganik", hint: "Botol plastik sulit membusuk, tetapi bisa didaur ulang." },
+    { id: "kaleng", name: "Kaleng", bin: "anorganik", hint: "Kaleng terbuat dari logam yang bisa dilebur lagi." },
+    { id: "baterai", name: "Baterai", bin: "b3", hint: "Baterai mengandung bahan kimia yang berbahaya." },
+    { id: "lampu", name: "Lampu bekas", bin: "b3", hint: "Lampu bekas mudah pecah dan bisa mengandung merkuri." },
+  ],
+};
 
 export const LAST_STATION = stations.length - 1;

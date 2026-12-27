@@ -2,15 +2,25 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { Color, type DirectionalLight, type HemisphereLight, MathUtils, PerspectiveCamera, Vector3 } from "three";
+import { LAST_STATION, stations } from "@/data/portfolio";
 import { smoothstep, travel } from "@/lib/travel";
-import { SPACING } from "./railPath";
+import { SPACING } from "./layout";
+import { updateTone } from "./shared/surface";
 
 const FOV = 26;
-const AZIMUTH = -0.3;
-const ELEVATION = 0.36;
 /** Ruang yang harus selalu muat di area diorama. */
-const FIT = { width: 11.4, height: 8.1 };
-const LOOK_Y = 0.9;
+const FIT = { width: 11.4, height: 8.9 };
+/** Di laptop, kartu game Pilah Yuk! memakai ruang di bawah, jadi objeknya dibingkai di atas ruang itu (px). */
+const CARD = { station: 4, space: 100 };
+
+/** Sudut kamera tiap stasiun: arah, ketinggian, titik pandang, dan pengali jarak. */
+type View = { azimuth: number; elevation: number; look: number; zoom: number; /** Geser titik pandang ke kanan. */ x: number };
+const TABLE: View = { azimuth: -0.16, elevation: 0.2, look: 2.35, zoom: 1.02, x: 0.35 };
+const VIEWS: View[] = [
+  { azimuth: 0, elevation: 0.1, look: 3.55, zoom: 1, x: 0.2 },
+  { azimuth: -0.1, elevation: 0.2, look: 2.15, zoom: 1.08, x: 0.3 },
+  TABLE, TABLE, TABLE, TABLE, TABLE,
+];
 
 /** Kamera jarak dekat untuk scripts/close.mjs, hanya di mode development. */
 type Close = { at: [number, number, number]; distance: number; azimuth: number; elevation: number };
@@ -20,7 +30,7 @@ const cssPx = (name: string) => parseFloat(getComputedStyle(document.documentEle
 
 /**
  * Menempatkan titik fokus tepat di tengah area diorama, bukan di tengah canvas.
- * Mengembalikan jarak kamera yang membuat seluruh pulau muat.
+ * Mengembalikan jarak kamera yang membuat seluruh objek muat, dan penyesuaian untuk stasiun yang punya kartu.
  */
 function frameCamera(camera: PerspectiveCamera, W: number, H: number) {
   const gutter = cssPx("--gutter");
@@ -32,23 +42,25 @@ function frameCamera(camera: PerspectiveCamera, W: number, H: number) {
   const bottom = H;
 
   const unitsPerPx = Math.max(FIT.width / (right - left), FIT.height / (bottom - top));
+  const withCard = wide ? Math.max(unitsPerPx, FIT.height / (bottom - top - CARD.space)) : unitsPerPx;
   const distance = (H * unitsPerPx) / (2 * Math.tan(MathUtils.degToRad(FOV / 2)));
   camera.fov = FOV;
   camera.near = 1;
   camera.far = distance + 60;
   camera.setViewOffset(W, H, W / 2 - (left + right) / 2, H / 2 - (top + bottom) / 2, W, H);
-  return distance;
+  return { distance, zoom: withCard / unitsPerPx - 1, lift: wide ? (CARD.space / 2) * withCard : 0 };
 }
 
 export function CameraRig() {
-  const framed = useRef({ size: "", distance: 30 });
+  const framed = useRef({ size: "", distance: 30, zoom: 0, lift: 0 });
   const target = useRef(new Vector3());
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, gl }) => {
+    updateTone(gl.domElement.width);
     if (!(camera instanceof PerspectiveCamera)) return;
     const key = `${size.width}x${size.height}`;
     if (framed.current.size !== key) {
-      framed.current = { size: key, distance: frameCamera(camera, size.width, size.height) };
+      framed.current = { size: key, ...frameCamera(camera, size.width, size.height) };
     }
     const close = closeUp();
     if (close) {
@@ -61,64 +73,63 @@ export function CameraRig() {
       return;
     }
     const p = travel.current;
+    const i = Math.min(Math.floor(p), LAST_STATION - 1);
+    const t = smoothstep(0, 1, p - i);
+    const mix = (key: keyof View) => MathUtils.lerp(VIEWS[i][key], VIEWS[i + 1][key], t);
     const between = smoothstep(0, 0.5, Math.abs(p - Math.round(p)));
-    const d = framed.current.distance * (1 + between * 0.05);
-    const t = target.current.set(p * SPACING, LOOK_Y - between * 1.1, 0);
+    const card = smoothstep(1, 0, Math.abs(p - CARD.station));
+    const { distance, zoom, lift } = framed.current;
+    const d = distance * mix("zoom") * (1 + between * 0.05 + card * zoom);
+    const [azimuth, elevation] = [mix("azimuth"), mix("elevation")];
+    const at = target.current.set(p * SPACING + mix("x"), mix("look") - card * lift, 0);
     camera.position.set(
-      t.x + Math.sin(AZIMUTH) * Math.cos(ELEVATION) * d,
-      t.y + Math.sin(ELEVATION) * d,
-      Math.cos(AZIMUTH) * Math.cos(ELEVATION) * d,
+      at.x + Math.sin(azimuth) * Math.cos(elevation) * d,
+      at.y + Math.sin(elevation) * d,
+      Math.cos(azimuth) * Math.cos(elevation) * d,
     );
-    camera.lookAt(t);
+    camera.lookAt(at);
   });
   return null;
 }
 
-type Hour = { sun: string; power: number; at: [number, number, number]; sky: string; ground: string; fill: number; env: number };
-
-/** Pagi di Pembuka sampai malam di Kontak. Matahari bergeser dari kiri ke kanan. */
-const HOURS: Hour[] = [
-  { sun: "#FFE9C4", power: 2.7, at: [-8, 8, 8], sky: "#FFFFFF", ground: "#C9D2FF", fill: 0.75, env: 0.5 },
-  { sun: "#FFF4E0", power: 2.8, at: [-6, 10, 8], sky: "#FFFFFF", ground: "#BFE3D6", fill: 0.75, env: 0.5 },
-  { sun: "#FFFFFF", power: 2.9, at: [-3, 12, 8], sky: "#FFFFFF", ground: "#FFD9C0", fill: 0.75, env: 0.5 },
-  { sun: "#DCDCFF", power: 2.2, at: [-4, 10, 8], sky: "#C2C6FF", ground: "#4A4FA8", fill: 0.85, env: 0.34 },
-  { sun: "#FFD08A", power: 2.8, at: [6, 8, 8], sky: "#FFF1DC", ground: "#FFB070", fill: 0.75, env: 0.45 },
-  { sun: "#FFC2A8", power: 2.2, at: [8, 6, 7], sky: "#F3ECFF", ground: "#B9A8F0", fill: 0.8, env: 0.45 },
-  { sun: "#9DB2FF", power: 1.5, at: [7, 9, 6], sky: "#8FA0FF", ground: "#26348A", fill: 0.6, env: 0.22 },
-];
-
+/** Studio terang dan studio gelap. Cahaya dunia berpindah halus; warna objeknya yang terbelah di batas. */
+const STUDIO = {
+  light: { sun: "#FFF6EC", power: 2.5, sky: "#FFFFFF", ground: "#FFD9C6", fill: 1.1, env: 1.15 },
+  dark: { sun: "#FFF1E4", power: 2.3, sky: "#C8DBF5", ground: "#2A2F45", fill: 0.55, env: 0.6 },
+};
 const c = new Color();
-const mixColor = (out: Color, a: string, b: string, t: number) => out.set(a).lerp(c.set(b), t);
 
-export function Daylight({ shadows }: { shadows: boolean }) {
-  const sun = useRef<DirectionalLight>(null);
+export function StudioLight({ shadows }: { shadows: boolean }) {
+  const key = useRef<DirectionalLight>(null);
+  const back = useRef<DirectionalLight>(null);
   const hemi = useRef<HemisphereLight>(null);
 
   useFrame(({ scene }) => {
-    const key = sun.current;
-    const fill = hemi.current;
-    if (!key || !fill) return;
+    if (!key.current || !hemi.current || !back.current) return;
     const p = travel.current;
-    const i = Math.min(Math.floor(p), HOURS.length - 2);
+    const i = Math.min(Math.floor(p), LAST_STATION - 1);
+    const a = STUDIO[stations[i].tone];
+    const b = STUDIO[stations[i + 1].tone];
     const t = p - i;
-    const a = HOURS[i];
-    const b = HOURS[i + 1];
-    const mix = (x: number, y: number) => MathUtils.lerp(x, y, t);
-    mixColor(key.color, a.sun, b.sun, t);
-    key.intensity = mix(a.power, b.power);
-    key.target.position.set(p * SPACING, 0, 0);
-    key.target.updateMatrixWorld();
-    key.position.set(p * SPACING + mix(a.at[0], b.at[0]), mix(a.at[1], b.at[1]), mix(a.at[2], b.at[2]));
-    mixColor(fill.color, a.sky, b.sky, t);
-    mixColor(fill.groundColor, a.ground, b.ground, t);
-    fill.intensity = mix(a.fill, b.fill);
-    scene.environmentIntensity = mix(a.env, b.env);
+    const x = p * SPACING;
+    key.current.color.set(a.sun).lerp(c.set(b.sun), t);
+    key.current.intensity = MathUtils.lerp(a.power, b.power, t);
+    key.current.position.set(x - 6, 11, 9);
+    key.current.target.position.set(x, 1, 0);
+    key.current.target.updateMatrixWorld();
+    back.current.position.set(x + 7, 6, -8);
+    back.current.target.position.set(x, 2, 0);
+    back.current.target.updateMatrixWorld();
+    hemi.current.color.set(a.sky).lerp(c.set(b.sky), t);
+    hemi.current.groundColor.set(a.ground).lerp(c.set(b.ground), t);
+    hemi.current.intensity = MathUtils.lerp(a.fill, b.fill, t);
+    scene.environmentIntensity = MathUtils.lerp(a.env, b.env, t);
   });
 
   return (
     <>
       <directionalLight
-        ref={sun}
+        ref={key}
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-radius={5}
@@ -131,11 +142,17 @@ export function Daylight({ shadows }: { shadows: boolean }) {
         shadow-camera-near={1}
         shadow-camera-far={34}
       />
+      {/* Cahaya tepi biru es dari belakang. */}
+      <directionalLight ref={back} color="#9CC9FF" intensity={1.8} />
       <hemisphereLight ref={hemi} />
-      <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[10, 8, 1]} />
-        <Lightformer form="rect" intensity={1.6} position={[-6, 2, 4]} rotation-y={Math.PI / 2.4} scale={[6, 5, 1]} />
-        <Lightformer form="rect" intensity={0.9} position={[6, 2, -3]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} />
+      {/* Studio produk: ruang gelap dengan lampu garis panjang, supaya pantulannya memanjang di keramik. */}
+      <Environment resolution={256} frames={1}>
+        <color attach="background" args={["#0B0E16"]} />
+        <Lightformer form="rect" intensity={3.2} position={[-1, 7, 2]} rotation-x={Math.PI / 2} scale={[9, 2.2, 1]} />
+        <Lightformer form="rect" intensity={2.6} position={[-6, 2.5, 4]} rotation-y={Math.PI / 1.7} scale={[1.3, 8, 1]} />
+        <Lightformer form="rect" intensity={1.4} position={[-3, 1, 8]} rotation-y={Math.PI} scale={[0.6, 7, 1]} />
+        <Lightformer form="rect" color="#9CC9FF" intensity={3} position={[6.5, 2, -2]} rotation-y={-Math.PI / 2} scale={[1.6, 9, 1]} />
+        <Lightformer form="rect" color="#FF7A45" intensity={1.3} position={[2, -6, 0]} rotation-x={-Math.PI / 2} scale={[8, 4, 1]} />
       </Environment>
     </>
   );

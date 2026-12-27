@@ -1,31 +1,29 @@
-import { profile, type ProjectImage } from "@/data/portfolio";
-import { Clay } from "../shared/clay";
-import { Desk, deskYard } from "../shared/Desk";
-import { Island } from "../shared/Island";
-import { C, model } from "../shared/kit";
+import { solid } from "../shared/kit";
+import { LOW } from "../shared/device";
 import { Pop } from "../shared/Pop";
-import { SignFace } from "../shared/Sign";
+import { Solid } from "../shared/surface";
 
-const screen: ProjectImage = { name: profile.shortName, src: null, alt: "", device: "laptop", file: "" };
+const N = LOW ? 32 : 72;
 
-/** Papan nama stasiun awal. */
-const post = model((k) => {
-  for (const x of [-0.42, 0.42]) {
-    k.puck(0.055, 1.05, C.navy, [x, 0, 0], undefined, 12);
-    k.ball(0.08, C.sun, [x, 1.08, 0]);
+/** Landasan bundar tempat robot melayang. Permukaan atasnya di y = 0. */
+const pad = solid((k) => {
+  k.lathe([[0, -0.36], [2.35, -0.36], [2.46, -0.3], [2.46, -0.2], [2.4, -0.16], [0, -0.16]], "shell2", undefined, undefined, N);
+  k.lathe([[2.2, -0.17], [2.32, -0.17], [2.32, -0.12], [2.2, -0.12]], "ledOrange", undefined, undefined, N);
+  k.lathe([[0, -0.14], [2.16, -0.14], [2.24, -0.1], [2.24, -0.05], [2.16, 0], [0, 0]], "shell", undefined, undefined, N);
+  k.ring(1.62, 0.014, "copper", { at: [0, 0.002, 0], rot: [Math.PI / 2, 0, 0] });
+  // Tanda ukur di keliling landasan.
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const big = i % 6 === 0;
+    k.box([big ? 0.3 : 0.16, 0.012, big ? 0.05 : 0.026], 0.004, big ? "copper" : "shell3", [Math.cos(a) * 1.92, 0.003, Math.sin(a) * 1.92], [0, -a, 0], 0);
   }
-  k.box([1.24, 0.46, 0.12], 0.06, C.navy, [0, 0.82, 0.02]);
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    k.box([0.05, 0.05, 0.34], 0.015, "copper", [Math.cos(a) * 2.45, -0.25, Math.sin(a) * 2.45], [0, -a, 0], 1);
+  }
 });
 
+/** Pembuka: robot besar di atas landasan, dengan pita data melingkari badannya. */
 export function Pembuka({ station }: { station: number }) {
-  return (
-    <group>
-      <Island ground={C.leaf} rock={C.cream} decor={deskYard} />
-      <Desk station={station} image={screen} />
-      <Pop station={station} delay={0.6} position={[-4.55, 0, 0.75]} rotation-y={-0.25}>
-        <Clay geometry={post()} />
-        <SignFace text="Solo" size={[1.1, 0.33]} position={[0, 0.82, 0.085]} />
-      </Pop>
-    </group>
-  );
+  return <Pop station={station} position={[0.1, 0, 0]}><Solid geometry={pad()} castShadow={false} /></Pop>;
 }

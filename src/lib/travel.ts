@@ -57,13 +57,12 @@ export function stepTravel(dt: number): boolean {
   return true;
 }
 
-const channels = (hex: string) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-
-export function backgroundAt(p: number): string {
-  const i = Math.min(Math.floor(p), LAST_STATION - 1);
-  const t = smoothstep(0.2, 0.8, p - i);
-  const a = channels(stations[i].theme.bg);
-  const b = channels(stations[i + 1].theme.bg);
-  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(" ")})`;
+/**
+ * Batas terang dan gelap. Letaknya sama dengan tepi panel yang sedang digeser, jadi ikut
+ * posisi scroll asli, bukan posisi kamera yang dihaluskan. `cut` 1 = tepi kanan layar.
+ */
+export function boundary() {
+  const i = Math.min(Math.floor(state.target), LAST_STATION);
+  const next = Math.min(i + 1, LAST_STATION);
+  return { cut: 1 - (state.target - i), left: stations[i].tone, right: stations[next].tone };
 }

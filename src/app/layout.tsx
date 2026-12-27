@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { profile } from "@/data/portfolio";
 import "./globals.css";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
-  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${archivo.variable} antialiased`}>
+    <html lang="id" className={`${jakarta.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

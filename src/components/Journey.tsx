@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LAST_STATION, profile, stations } from "@/data/portfolio";
-import { backgroundAt, clamp, jumpTravel, setReducedMotion, setTravelTarget, smoothstep, stepTravel, travel } from "@/lib/travel";
-import { RailNav } from "./RailNav";
+import { LAST_STATION, profile, stations, tones } from "@/data/portfolio";
+import { boundary, clamp, jumpTravel, setReducedMotion, setTravelTarget, smoothstep, stepTravel, travel } from "@/lib/travel";
+import { DataNav } from "./DataNav";
 import { StationPanel } from "./StationPanel";
 
 const World = dynamic(() => import("@/three/World"), { ssr: false });
@@ -48,7 +48,10 @@ export function Journey() {
     const el = scroller.current;
     if (!rootEl || !el) return;
 
-    const texts = [...rootEl.querySelectorAll<HTMLElement>("[data-panel-text]")];
+    const panels = [...rootEl.querySelectorAll(".panel")];
+    const texts = [...rootEl.querySelectorAll<HTMLElement>("[data-panel-text]")].map((el) => ({ el, i: panels.findIndex((s) => s.contains(el)) }));
+    const inks = [...rootEl.querySelectorAll<HTMLElement>(".wipe")];
+    const light = rootEl.querySelector<HTMLElement>(".tone-light");
     const bodies = [...rootEl.querySelectorAll<HTMLElement>("[data-panel-body]")];
     let frame = 0;
     let last = 0;
@@ -58,13 +61,21 @@ export function Journey() {
       const p = travel.current;
       const near = Math.round(p);
       rootEl.style.setProperty("--p", p.toFixed(4));
-      rootEl.style.setProperty("--bg", backgroundAt(p));
+      const { cut, left, right } = boundary();
+      const x = cut * rootEl.clientWidth;
+      rootEl.style.setProperty("--cut", `${x.toFixed(1)}px`);
+      rootEl.style.setProperty("--fg-l", tones[left].fg);
+      rootEl.style.setProperty("--fg-r", tones[right].fg);
+      if (light) {
+        const [from, to] = [left === "light" ? 0 : x, right === "light" ? rootEl.clientWidth : x];
+        light.style.clipPath = `inset(0 ${rootEl.clientWidth - to}px 0 ${from}px)`;
+      }
       rootEl.style.setProperty("--open", smoothstep(0.02, 0.3, Math.abs(p - near)).toFixed(3));
-      rootEl.style.setProperty("--fg", stations[near].theme.fg);
-      // Teks memudar di antara dua stasiun, jadi tidak bertabrakan dengan pulau yang lewat.
-      texts.forEach((t, i) => {
+      rootEl.style.setProperty("--fg", tones[stations[near].tone].fg);
+      // Teks memudar di antara dua stasiun, jadi tidak bertabrakan dengan objek 3D yang lewat.
+      texts.forEach(({ el: text, i }) => {
         const visible = travel.reduced ? 1 : clamp(1.3 - Math.abs(i - p) * 3.2, 0, 1);
-        t.style.opacity = visible.toFixed(3);
+        text.style.opacity = visible.toFixed(3);
       });
       setActive(near);
     };
@@ -113,11 +124,16 @@ export function Journey() {
       paint();
     };
 
+    const measure = () => inks.forEach((el) => el.style.setProperty("--x", `${el.getBoundingClientRect().left.toFixed(1)}px`));
+    measure();
+    document.fonts.ready.then(measure);
+
     // Ukuran layar berubah: tetap di stasiun yang sama, tanpa animasi.
     let width = el.clientWidth;
     const resize = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
+      measure();
       el.scrollTo({ left: intent.current * width, behavior: "instant" });
       jumpTravel(intent.current);
       paint();
@@ -221,8 +237,13 @@ export function Journey() {
     <div
       ref={root}
       className="journey"
-      style={{ "--bg": stations[0].theme.bg, "--fg": stations[0].theme.fg } as React.CSSProperties}
+      style={{ "--tone-bg": tones[stations[0].tone].bg, "--fg": tones[stations[0].tone].fg, "--fg-l": tones[stations[0].tone].fg, "--fg-r": tones[stations[0].tone].fg, "--cut": "100vw" } as React.CSSProperties}
     >
+      <div aria-hidden="true">
+        <div className="tone tone-dark" />
+        <div className="tone tone-light" />
+        <div className="tone-edge" />
+      </div>
       <div className="journey-canvas" aria-hidden="true">
         {show3d && <World eventSource={root} />}
       </div>
@@ -233,18 +254,18 @@ export function Journey() {
       </main>
       <header className="pointer-events-none absolute inset-x-0 top-0 h-(--header-h)">
         <div className="wrap-content flex h-full items-center justify-between gap-4 text-[16px] font-semibold *:pointer-events-auto">
-          <a href="#pembuka" className="py-2 font-extrabold" onClick={(e) => { e.preventDefault(); goTo(0); }}>
+          <a href="#pembuka" className="wipe wipe-text py-2 font-bold" onClick={(e) => { e.preventDefault(); goTo(0); }}>
             {profile.shortName}
           </a>
           <div className="flex gap-4 lg:gap-8">
-            <a href="#kontak" className="py-2 underline decoration-2 underline-offset-4" onClick={(e) => { e.preventDefault(); goTo(LAST_STATION); }}>
+            <a href="#kontak" className="wipe wipe-text py-2 underline decoration-2 underline-offset-4" onClick={(e) => { e.preventDefault(); goTo(LAST_STATION); }}>
               Kontak
             </a>
-            <Link href="/ringkas" className="py-2 underline decoration-2 underline-offset-4">Versi ringkas</Link>
+            <Link href="/ringkas" className="wipe wipe-text py-2 underline decoration-2 underline-offset-4">Versi ringkas</Link>
           </div>
         </div>
       </header>
-      <RailNav active={active} onGo={goTo} />
+      <DataNav active={active} onGo={goTo} />
     </div>
   );
 }
