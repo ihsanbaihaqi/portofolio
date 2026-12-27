@@ -1,5 +1,5 @@
 import { stations } from "@/data/portfolio";
-import { type Kit, LOW, plusShape, roundRect, solid, type V3 } from "../shared/kit";
+import { type Kit, plusShape, roundRect, solid, type V3 } from "../shared/kit";
 import { Notebook } from "../shared/Notebook";
 import { platform } from "../shared/platform";
 import { Pop } from "../shared/Pop";
@@ -127,16 +127,7 @@ const roofSign = solid((k) => {
   k.extrude(plusShape(0.5, 0.17), 0.08, 0.025, "ledIce", { at: [-1.35, 0.6, 0.17] });
 });
 
-/** Sensor kecil bertiang di panggung, tersambung kabel tipis ke klinik. */
-const nodes = solid((k) => {
-  platform(k, 10.4, 5.6, 0.05, 0.15);
-  for (const [x, z, h, s] of [[0.55, 1.75, 0.95, 0.95], [1.35, 2.15, 0.5, 0.8]]) {
-    k.lathe([[0, 0], [0.26, 0], [0.24, 0.05], [0.06, 0.09], [0.045, 0.14], [0.045, h], [0, h]], "shell", [x, 0, z], undefined, LOW ? 12 : 22);
-    k.puck(0.07, 0.05, "copper", [x, h - 0.12, z], undefined, 16);
-    sensor(k, [x, h, z], s);
-  }
-  k.tube([[1.35, 0.03, 2.1], [0.95, 0.03, 2.25], [0.55, 0.03, 1.7], [0.75, 0.03, 1.1], [0.6, 0.03, 0.4]], 0.026, "copper", {}, 40);
-});
+const stage = solid((k) => platform(k, 11.7, 5, 0.1, 0));
 
 /** Buku KIA yang dipegang robot. Tulisannya ditempel terpisah. */
 const book = solid((k) => {
@@ -153,7 +144,7 @@ const book = solid((k) => {
 
 export function BukuKia() {
   return (
-    <group position={[0.18, -1.0, 1.72]} rotation={[0.95, 0, 0.04]}>
+    <group position={[0, -1.1, 2.2]} rotation={[1.25, 0, 0]}>
       <Solid geometry={book()} />
       <SignFace text="Buku KIA" size={[1.05, 0.3]} position={[0.06, 0.143, -0.52]} rotation-x={-Math.PI / 2} bg="#FF5A1F" fg="#0B1020" />
     </group>
@@ -164,16 +155,16 @@ export function Klinik({ station }: { station: number }) {
   const { images, tone } = stations[station];
   return (
     <group>
-      <Pop station={station}><Solid geometry={nodes()} castShadow={false} /></Pop>
-      <Pop station={station} delay={0.08} position={[0.8, 0, -1.25]}>
+      <Pop station={station}><Solid geometry={stage()} castShadow={false} /></Pop>
+      <Pop station={station} delay={0.08} position={[0.75, 0, -0.95]} scale={0.94}>
         <Solid geometry={building()} />
         <group position={[-0.75, FLOOR + H + 0.32, -0.3]}>
           <Solid geometry={roofSign()} />
           <SignFace text="Klinik Mediva" size={[1.95, 0.42]} position={[0.55, 0.55, 0.085]} bg="#04060A" fg="#F5F7FB" />
         </group>
       </Pop>
-      <Pop station={station} delay={0.25} position={[-2.95, 0, 0.85]} rotation-y={0.12}>
-        <Notebook station={station} delay={0.45} image={images[0]} tone={tone} scale={1.25} />
+      <Pop station={station} delay={0.25} position={[-3.75, 0, 0.75]} rotation-y={0.14}>
+        <Notebook station={station} delay={0.45} image={images[0]} tone={tone} scale={1.14} />
       </Pop>
     </group>
   );

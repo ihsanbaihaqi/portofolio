@@ -16,18 +16,23 @@ const REPEAT = (WIDTH * TEX[0]) / TEX[1];
 
 type P = [x: number, y: number, z: number, bank?: number];
 
-/** Lingkaran miring mengelilingi badan robot. Sudut 0 = tepat di depan, maju ke kanan layar. */
-function orbit(turns: [number, number], rx: number, rz: number, y: number, tilt: number, rise: number, steps: number): P[] {
+/**
+ * Lingkaran mengelilingi badan robot, dalam putaran: 0 = tepat di depan, maju ke kanan layar.
+ * Sisi belakangnya lebih tinggi supaya terlihat di belakang badan. Pangkalnya tersembunyi di balik
+ * pita yang keluar ke kanan, jadi terbaca sebagai satu lingkaran utuh.
+ */
+function orbit(from: number, to: number, steps: number): P[] {
   return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = turns[0] + ((turns[1] - turns[0]) * i) / steps;
+    const t = from + ((to - from) * i) / steps;
     const a = t * Math.PI * 2;
-    return [Math.sin(a) * rx, y + Math.sin(a + 0.5) * tilt + (t - turns[0]) * rise, Math.cos(a) * rz, -0.22];
+    const r = 0.93 + 0.07 * smoothstep(from, from + 0.3, t);
+    return [Math.sin(a) * 3.7 * r, 2.12 - Math.cos(a) * 0.68 + Math.sin(a) * 0.22, Math.cos(a) * 2.6 * r, -0.16];
   });
 }
 
 /** Titik kendali tiap stasiun, dalam koordinat stasiun itu. */
 const PATHS: P[][] = [
-  [...orbit([-0.62, 0.42], 3.7, 2.5, 1.42, 0.6, 0.5, 14), [2.2, 3.5, -3.6, 0.1], [6.2, 3, -3.4, 0.1]],
+  [...orbit(-0.84, 0.13, 18), [4.5, 2.1, 0.5, -0.05], [6.8, 2.5, -0.9]],
   [[-6.8, 0.7, -1.4], [-4.6, 3.1, -3], [-1.4, 4.7, -4, 0.15], [2.4, 4.9, -4, 0.15], [5.4, 3.4, -2.6, 0.1], [7.6, 1.2, -0.6]],
   [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [4, 3.6, -2.6], [7, 1.4, -1]],
   [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [4, 3.6, -2.6], [7, 1.4, -1]],
@@ -35,6 +40,15 @@ const PATHS: P[][] = [
   [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [4, 3.6, -2.6], [7, 1.4, -1]],
   [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [2.4, 4.3, -3], [3.9, 3.3, -1.6]],
 ];
+
+/**
+ * Tulisan teknologi hanya di Pembuka dan Kontak. Di stasiun proyek pitanya polos, supaya
+ * Flutter, Unity, dan Figma tidak dikira dipakai di proyek itu.
+ */
+function wordsAt(x: number) {
+  const contact = (PATHS.length - 1) * SPACING;
+  return 1 - smoothstep(8, 11, x) + smoothstep(contact - 11, contact - 8, x);
+}
 
 /** Pita utuh, dipotong per stasiun supaya yang jauh tidak ikut digambar. */
 function buildRibbon(): BufferGeometry[] {
@@ -71,7 +85,7 @@ function buildRibbon(): BufferGeometry[] {
     face.crossVectors(along, up);
     const s = t * length;
     // Kedua ujungnya meruncing.
-    const taper = smoothstep(0, 2.4, s) * smoothstep(0, 2.4, length - s);
+    const taper = smoothstep(0, 0.6, s) * smoothstep(0, 2.4, length - s);
     rows.push({ at: at.clone(), up: up.clone(), face: face.clone(), u: s, half: (WIDTH / 2) * taper, station: Math.round(at.x / SPACING) });
   }
 
@@ -82,6 +96,7 @@ function buildRibbon(): BufferGeometry[] {
     const pos: number[] = [];
     const nor: number[] = [];
     const uv: number[] = [];
+    const words: number[] = [];
     const idx: number[] = [];
     for (let i = first; i <= last; i++) {
       const r = rows[i];
@@ -94,6 +109,7 @@ function buildRibbon(): BufferGeometry[] {
         const m = r.face.clone().addScaledVector(r.up, v * 0.35).normalize();
         nor.push(m.x, m.y, m.z);
         uv.push(r.u, j / across);
+        words.push(wordsAt(r.at.x));
       }
       if (i < last) {
         for (let j = 0; j < across; j++) {
@@ -107,6 +123,7 @@ function buildRibbon(): BufferGeometry[] {
     g.setAttribute("position", new Float32BufferAttribute(pos, 3));
     g.setAttribute("normal", new Float32BufferAttribute(nor, 3));
     g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.setAttribute("words", new Float32BufferAttribute(words, 1));
     g.setIndex(idx);
     return g;
   });
@@ -123,17 +140,21 @@ function ribbonMaterial(map: Texture) {
     toneMapped: false,
     uniforms: { ...toneUniforms, uMap: { value: map }, uTime: flow },
     vertexShader: /* glsl */ `
+      attribute float words;
+      varying float vWords;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vEye;
       void main() {
         vUv = uv;
+        vWords = words;
         vNormal = normalize(mat3(modelMatrix) * normal);
         vec4 world = modelMatrix * vec4(position, 1.0);
         vEye = cameraPosition - world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
       }`,
     fragmentShader: /* glsl */ `
+      varying float vWords;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vEye;
@@ -161,10 +182,12 @@ function ribbonMaterial(map: Texture) {
         float u = (vUv.x - uTime * 0.22) / ${REPEAT.toFixed(3)} * (front ? 1.0 : -1.0);
         // Turunan diambil sebelum fract, supaya tidak ada garis di sambungan putaran.
         float text = textureGrad(uMap, vec2(fract(u), vUv.y), vec2(dFdx(u), dFdx(vUv.y)), vec2(dFdy(u), dFdy(vUv.y))).r;
-        color = mix(color, vec3(1.0, 0.95, 0.9), text * (front ? 0.96 : 0.6));
+        color = mix(color, vec3(1.0, 0.95, 0.9), text * vWords * (front ? 0.96 : 0.6));
         float edge = smoothstep(0.045, 0.02, min(vUv.y, 1.0 - vUv.y));
         color = mix(color, vec3(1.0, 0.5, 0.25), edge * 0.7);
         color += vec3(1.0, 0.86, 0.7) * (beads(1.7, 1.15, 0.13, 0.034) + beads(2.3, 0.8, 0.87, 0.03));
+        // Pita polos mendapat aliran cahaya yang lebih ramai di tengah.
+        color += vec3(1.0, 0.86, 0.7) * (1.0 - vWords) * (beads(2.9, 1.5, 0.5, 0.05) + beads(1.3, 0.95, 0.32, 0.022) + beads(1.9, 1.25, 0.68, 0.026));
         gl_FragColor = vec4(color + edgeGlow() * 0.4, 1.0);
         #include <colorspace_fragment>
       }`,

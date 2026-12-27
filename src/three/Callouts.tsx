@@ -8,7 +8,7 @@ import type { V3 } from "./shared/kit";
 
 /** Bagian objek 3D yang ditunjuk tiap kartu, urutannya sama dengan `cards` di portfolio.ts. */
 const TARGETS: Partial<Record<StationId, V3[]>> = {
-  "klinik-mediva": [[-0.9, 3.05, -1.2], [4.05, 1.15, 3], [-3.6, 0.2, 2.1]],
+  "klinik-mediva": [[0.6, 0.1, 0.6], [4.6, 1.05, 2.7], [-3.9, 0.2, 1.95]],
 };
 
 type Line = { station: number; at: Vector3; card: HTMLElement; path: SVGPathElement; dot: SVGCircleElement; box: HTMLElement };

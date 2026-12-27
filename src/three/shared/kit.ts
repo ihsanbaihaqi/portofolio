@@ -50,6 +50,8 @@ function flat(g: BufferGeometry) {
 }
 
 const round = LOW ? 12 : 20;
+/** Jumlah ruas lingkaran mengikuti jari-jarinya, supaya lingkaran besar tidak terlihat bersegi. */
+export const roundness = (radius: number) => Math.round(Math.min(LOW ? 72 : 144, Math.max(LOW ? 14 : 20, radius * (LOW ? 44 : 90))));
 
 /**
  * Mengumpulkan bentuk clay lalu menggabungkannya menjadi satu geometri dengan warna per-vertex.
@@ -129,7 +131,7 @@ export class Kit {
   }
 
   lathe(points: V2[], color: string, at?: V3, rot?: V3, seg = round) {
-    const n = LOW ? Math.min(seg, round) : seg;
+    const n = LOW && !this.solid ? Math.min(seg, round) : seg;
     return this.add(
       cached(`l${n}|${points.join()}`, () => toCreasedNormals(new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), n), 0.9)),
       color, { at, rot });
@@ -159,7 +161,7 @@ export class Kit {
   }
 
   ring(radius: number, thick: number, color: string, place: Place = {}, arc = Math.PI * 2) {
-    return this.add(new TorusGeometry(radius, thick, LOW ? 4 : 6, LOW ? 10 : 18, arc), color, place);
+    return this.add(new TorusGeometry(radius, thick, LOW ? 4 : 6, this.solid ? roundness(radius) : LOW ? 10 : 18, arc), color, place);
   }
 
   /** Bentuk 2D yang ditebalkan dengan bevel, berpusat di z = 0. */
@@ -170,7 +172,7 @@ export class Kit {
       bevelSize: bevel,
       bevelOffset: -bevel,
       bevelSegments: LOW || bevel < 0.03 ? 1 : 2,
-      curveSegments: LOW ? Math.min(curve, 3) : curve,
+      curveSegments: LOW ? Math.min(curve, this.solid ? 6 : 3) : curve,
       bevelEnabled: bevel > 0,
     });
     g.translate(0, 0, -(depth - bevel * 2) / 2);

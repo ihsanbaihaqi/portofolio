@@ -37,7 +37,7 @@ Panel berselang-seling: Pembuka terang, Klinik Mediva gelap, GAMELAB terang, Skr
 Kepala kapsul lebar dengan satu visor kaca hitam melengkung, dua mata tegak yang menyala oranye, satu antena sirip di samping dengan LED, badan ringkas dari beberapa cincin bertumpuk, dan dua tangan yang melayang lepas dari badan. Sambungan logam oranye. Matanya mengikuti kursor dan sesekali berkedip. Di tiap stasiun posenya berbeda dan menunjuk ke objek utama. Garap paling detail, karena ini wajah website.
 
 ### Pita data
-Pita oranye melengkung menyambungkan semua stasiun, menggantikan rel. Di permukaannya berjalan pelan tulisan Laravel, Flutter, Unity, MySQL, Figma. Titik cahaya kecil mengalir di dalamnya. Navigasi bawah juga berbentuk garis data, dengan ikon robot kecil sebagai penanda posisi.
+Pita oranye melengkung menyambungkan semua stasiun, menggantikan rel. Di Pembuka dan Kontak saja, di permukaannya berjalan pelan tulisan Laravel, Flutter, Unity, MySQL, Figma. Di stasiun proyek pita polos dengan titik cahaya, supaya teknologi itu tidak dikira dipakai di proyek tersebut. Titik cahaya kecil mengalir di dalamnya. Navigasi bawah juga berbentuk garis data, dengan ikon robot kecil sebagai penanda posisi.
 
 ### Objek tiap stasiun
 Satu objek utama besar per stasiun, sedikit objek pendukung, ruang kosong yang cukup. Di panel terang objek utamanya gelap, di panel gelap objek utamanya terang.

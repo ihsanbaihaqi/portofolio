@@ -18,7 +18,7 @@ type View = { azimuth: number; elevation: number; look: number; zoom: number; /*
 const TABLE: View = { azimuth: -0.16, elevation: 0.2, look: 2.35, zoom: 1.02, x: 0.35 };
 const VIEWS: View[] = [
   { azimuth: 0, elevation: 0.1, look: 3.55, zoom: 1, x: 0.2 },
-  { azimuth: -0.1, elevation: 0.2, look: 2.15, zoom: 1.08, x: 0.3 },
+  { azimuth: -0.1, elevation: 0.2, look: 1.85, zoom: 1.15, x: 0.16 },
   TABLE, TABLE, TABLE, TABLE, TABLE,
 ];
 

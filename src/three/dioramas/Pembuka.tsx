@@ -1,9 +1,8 @@
-import { solid } from "../shared/kit";
-import { LOW } from "../shared/device";
+import { roundness, solid } from "../shared/kit";
 import { Pop } from "../shared/Pop";
 import { Solid } from "../shared/surface";
 
-const N = LOW ? 32 : 72;
+const N = roundness(2.4);
 
 /** Landasan bundar tempat robot melayang. Permukaan atasnya di y = 0. */
 const pad = solid((k) => {

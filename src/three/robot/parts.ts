@@ -3,7 +3,8 @@ import { LOW } from "../shared/device";
 import { type Kit, roundPoly, solid, type V3 } from "../shared/kit";
 import { HEAD, headLoop, headShell, headSlice, onHead, visorEdge, visorGlass } from "./shape";
 
-const N = LOW ? 18 : 40;
+const N = LOW ? 32 : 64;
+const EAR = LOW ? 24 : 48;
 const SIDE: V3 = [0, 0, -Math.PI / 2];
 
 /** Cincin padat dengan sisi luar menggembung. Tepi atas dan bawahnya membulat. */
@@ -47,9 +48,9 @@ export const headModel = solid((k) => {
   // Telinga: piringan bertingkat dengan cincin logam oranye.
   for (const s of [-1, 1]) {
     k.group({ at: [s * (HEAD.a - 0.1), 0, 0], rot: [0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2] }, () => {
-      hoop(k, "dark", 0, 0.16, 0.6, 0.58, 0.01, 28);
-      hoop(k, "copper", 0.13, 0.07, 0.53, 0.52, 0.01, 28);
-      hoop(k, "shell", 0.17, 0.13, 0.46, 0.4, 0.02, 28);
+      hoop(k, "dark", 0, 0.16, 0.6, 0.58, 0.01, EAR);
+      hoop(k, "copper", 0.13, 0.07, 0.53, 0.52, 0.01, EAR);
+      hoop(k, "shell", 0.17, 0.13, 0.46, 0.4, 0.02, EAR);
       k.ring(0.24, 0.02, "dark", { at: [0, 0.302, 0], rot: [Math.PI / 2, 0, 0] });
       k.lathe([[0, 0.02], [0.15, 0.02], [0.17, 0], [0.17, -0.03]], "glass", [0, 0.305, 0], undefined, 20);
       k.ring(0.17, 0.014, "ledIce", { at: [0, 0.312, 0], rot: [Math.PI / 2, 0, 0] });
@@ -121,10 +122,9 @@ export const bodyModel = solid((k) => {
 
 export type HandPose = "open" | "point" | "hold";
 /** Lekukan tiap jari (telunjuk, tengah, kelingking), dan jempol. */
-const CURL: Record<HandPose, { fingers: [number, number][]; thumb: [out: number, curl: number] }> = {
+const CURL: Record<"open" | "point", { fingers: [number, number][]; thumb: [out: number, curl: number] }> = {
   open: { fingers: [[0.1, 0.16], [0.02, 0.12], [0.16, 0.22]], thumb: [0.85, 0.2] },
-  point: { fingers: [[0.02, 0.06], [1.35, 1.35], [1.45, 1.35]], thumb: [0.35, 0.95] },
-  hold: { fingers: [[0.75, 0.7], [0.8, 0.7], [0.85, 0.72]], thumb: [0.5, 0.95] },
+  point: { fingers: [[0.02, 0.06], [1.62, 1.75], [1.68, 1.75]], thumb: [0.3, 1.1] },
 };
 
 /** Satu ruas jari berdiri dari y = 0. */
@@ -148,7 +148,6 @@ function finger(k: Kit, r: number, a: number, b: number, bend: [number, number])
  */
 const hand = (pose: HandPose, side: 1 | -1) =>
   solid((k) => {
-    const c = CURL[pose];
     k.add(new SphereGeometry(1, LOW ? 14 : 30, LOW ? 9 : 18), "shell", { s: [0.42, 0.44, 0.23] });
     // Bantalan telapak dan cakram di punggung tangan.
     k.box([0.44, 0.4, 0.14], 0.07, "dark", [0, -0.03, 0.165], undefined, 3);
@@ -164,6 +163,13 @@ const hand = (pose: HandPose, side: 1 | -1) =>
     hoop(k, "shell", -0.78, 0.27, 0.27, 0.34, 0.03, 26);
     hoop(k, "dark", -0.86, 0.09, 0.22, 0.25, 0.01, 22);
     k.puck(0.16, 0.03, "ledIce", [0, -0.885, 0], undefined, 18);
+    if (pose === "hold") {
+      // Memegang buku dari samping: jari menekuk ke belakang sampul, jempol melewati tepi lalu menekan sampul depan.
+      for (const x of [-0.06, 0.2, 0.44]) k.group({ at: [side * x * 0.86, 0.34 - Math.abs(x) * 0.2, 0.02] }, () => finger(k, 0.118, 0.16, 0.12, [1.5, 0.12]));
+      k.group({ at: [-side * 0.3, 0.3, -0.02] }, () => finger(k, 0.13, 0.66, 0.44, [-0.04, 1.62]));
+      return;
+    }
+    const c = CURL[pose];
     [-0.25, 0, 0.25].forEach((x, i) => {
       const n = side > 0 ? i : 2 - i;
       const r = [0.132, 0.138, 0.122][n];

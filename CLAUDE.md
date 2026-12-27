@@ -13,13 +13,13 @@ Setiap akhir tahap, setelah semua uji lolos:
 
 ## Tahap
 Konsep railbus dan clay (tahap 1 sampai 4 lama) diganti total oleh konsep AI dan IoT di branch `konsep-ai-iot`.
-- [x] A. Token, font, batas terang-gelap, pita, robot, Pembuka, Klinik Mediva, menunggu persetujuan
+- [x] A. Token, font, batas terang-gelap, pita, robot, Pembuka, Klinik Mediva, disetujui sebagai acuan gaya
 - [ ] B. GAMELAB dan Skripsi
 - [ ] C. Pilah Yuk! dan gamenya, Proyek lain, Kontak. Hapus sisa kode railbus dan clay
 - [ ] D. /ringkas, panel detail, ASET.md
 - [ ] E. Versi HP, performa, aksesibilitas, SEO, cek build
 
-Posisi sekarang: tahap A selesai, menunggu persetujuan. Stasiun 3 sampai 7 memakai `Sementara.tsx` (laptop dan robot). Jawaban detail proyek harus ada sebelum tahap D untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+Posisi sekarang: tahap A disetujui dan sudah diperbaiki, menunggu persetujuan untuk tahap B. Stasiun 3 sampai 7 memakai `Sementara.tsx` (laptop dan robot). Jawaban detail proyek harus ada sebelum tahap D untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
 
 AI dan IoT hanya gaya visual. Jangan menulis bahwa pemilik berpengalaman di bidang itu. Machine learning hanya disebut di Skripsi.
 
@@ -34,9 +34,9 @@ AI dan IoT hanya gaya visual. Jangan menulis bahwa pemilik berpengalaman di bida
 - `src/lib/travel.ts`: `target` = posisi scroll asli, `current` = yang dihaluskan untuk kamera dan robot. `boundary()` memakai `target`, jadi batas warna selalu tepat di tepi panel.
 - Batas warna: `Journey.tsx` menulis `--cut`, `--fg-l`, `--fg-r`, dan memotong `.tone-light`. Elemen yang diam di layar (header, navigasi) memakai kelas `.wipe`. Di 3D, `updateTone()` mengisi `uCut` untuk semua shader.
 - `shared/surface.tsx`: semua material. Bentuk memakai nama material, bukan warna (`shell` grafit di terang dan putih di gelap; `shell2`, `shell3`, `stage` juga berbalik; sisanya tetap). LED tidak menerima cahaya. Tampilkan dengan `<Solid>`.
-- `shared/kit.ts`: `solid()` untuk objek baru. `model()` dan palet `C` adalah gaya clay lama.
+- `shared/kit.ts`: `solid()` untuk objek baru. `model()` dan palet `C` adalah gaya clay lama. Lingkaran besar memakai `roundness(radius)` supaya tidak bersegi.
 - `robot/shape.ts` (permukaan kepala, visor, mata), `robot/parts.ts` (kepala, badan, tangan), `robot/poses.ts` (pose tiap stasiun), `robot/Robot.tsx` (gerak). Robot hanya satu dan berpindah antar stasiun. Bayangannya memakai bola pengganti supaya hemat segitiga.
-- `Ribbon.tsx`: pita data. Titik kendali tiap stasiun ada di `PATHS`.
+- `Ribbon.tsx`: pita data. Titik kendali tiap stasiun ada di `PATHS`. Tulisan teknologi hanya di Pembuka dan Kontak (`wordsAt`); di stasiun proyek pita polos dengan titik cahaya, supaya teknologinya tidak dikira dipakai di proyek itu.
 - `Callouts.tsx` menggambar garis kartu ke objek (`TARGETS`), letak kartunya di `SPOTS` di `FactCards.tsx`. Kartu tidak boleh menutupi layar perangkat atau wajah robot.
 - `Stage.tsx`: sudut kamera tiap stasiun (`VIEWS`) dan cahaya studio. Kartu game Pilah Yuk! di laptop menumpang di kanan bawah, jadi kameranya dibingkai di atas kartu (`CARD`).
 - `--open` membuka tirai kiri canvas saat melaju. Saat berhenti kolom teks bersih dari objek 3D.
