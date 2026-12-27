@@ -87,6 +87,7 @@ export class Kit {
     g.applyMatrix4(this.stack[this.stack.length - 1]);
     if (this.solid) {
       g.setAttribute("mat", new Float32BufferAttribute(new Float32Array(p.count).fill(matIndex(color)), 1));
+      this.tag(g);
       this.parts.push(g);
       return this;
     }
@@ -94,14 +95,18 @@ export class Kit {
     const colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) colors.set([r * this.glow, gr * this.glow, b * this.glow], i * 3);
     g.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    if (this.tagger) {
-      const v = new Vector3();
-      const tags = new Float32Array(p.count);
-      for (let i = 0; i < p.count; i++) tags[i] = this.tagger(v.fromBufferAttribute(p, i));
-      g.setAttribute("tag", new Float32BufferAttribute(tags, 1));
-    }
+    this.tag(g);
     this.parts.push(g);
     return this;
+  }
+
+  private tag(g: BufferGeometry) {
+    if (!this.tagger) return;
+    const p = g.attributes.position;
+    const v = new Vector3();
+    const tags = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) tags[i] = this.tagger(v.fromBufferAttribute(p, i));
+    g.setAttribute("tag", new Float32BufferAttribute(tags, 1));
   }
 
   /** Semua bagian di dalam fn ikut dipindah, diputar, dan diskalakan. */

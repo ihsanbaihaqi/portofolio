@@ -1,7 +1,7 @@
 import type { V3 } from "../shared/kit";
 import type { HandPose } from "./parts";
 
-export type HandAt = { kind: HandPose; at: V3; rot: V3; /** Melambai pelan. */ wave?: boolean };
+export type HandAt = { kind: HandPose; at: V3; rot: V3; /** Melambai pelan. */ wave?: boolean; /** Pengali ukuran, untuk tangan yang sedang bekerja. */ size?: number };
 export type Pose = {
   /** Pangkal leher, relatif terhadap stasiun. */
   at: V3;
@@ -44,8 +44,24 @@ export const POSES: Pose[] = [
     left: { kind: "hold", at: [-0.9, -1.41, 1.65], rot: [-0.321, 1.451, 1.571] },
     right: { kind: "hold", at: [0.9, -1.41, 1.65], rot: [-0.321, -1.451, -1.571] },
   },
-  presenting,
-  presenting,
+  // GAMELAB: melayang di kiri, menoleh ke kain dan meraba bagian yang menjadi titik cahaya.
+  {
+    at: [-3.7, 2.95, 0.2],
+    scale: 0.82,
+    yaw: 0.5,
+    look: [0.5, 0.06],
+    left: { kind: "open", at: [-1.45, -1.4, 0.85], rot: [-0.5, 0.35, 0.4] },
+    right: { kind: "touch", at: [2.7, 0.15, 0.45], rot: [0.05, 2.7, 0.75], size: 1.15 },
+  },
+  // Skripsi: di kanan bawah tajuk, menunjuk ke atas ke arah pohon.
+  {
+    at: [3.85, 2.1, 1.1],
+    scale: 0.8,
+    yaw: -0.42,
+    look: [-0.4, 0.16],
+    left: { kind: "aim", at: [-2.3, 0.1, 0.8], rot: [0.1, 2.95, -0.75], size: 1.15 },
+    right: { kind: "open", at: [1.75, -1.3, 0.6], rot: [-0.45, -0.3, -0.5] },
+  },
   presenting,
   presenting,
   { ...presenting, look: [0, 0], yaw: -0.15, right: { kind: "open", at: [2.15, 0.15, 0.5], rot: [0, -0.2, -0.2], wave: true } },

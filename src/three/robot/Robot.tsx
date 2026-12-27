@@ -89,6 +89,7 @@ const blendHand = (a: HandAt, b: HandAt, t: number): HandAt => ({
   at: mix3(a.at, b.at, t),
   rot: mix3(a.rot, b.rot, t),
   wave: (t < 0.5 ? a : b).wave,
+  size: lerp(a.size ?? 1, b.size ?? 1, t),
 });
 
 /** Pose di posisi perjalanan p, dalam koordinat dunia. */
@@ -200,7 +201,7 @@ export function Robot({ held }: { held?: { station: number; node: ReactNode } })
       const wave = at.wave ? Math.sin(s.time * 2.6) * 0.17 * pose.swap : 0;
       ref.position.set(at.at[0] * lerp(0.35, 1, reach), at.at[1] + Math.sin(s.time * 1.25 + phase) * 0.05, at.at[2]);
       ref.rotation.set(at.rot[0], at.rot[1], at.rot[2] + wave);
-      ref.scale.setScalar(Math.max(0.001, lerp(0.15, 1, pose.swap) * clamp(reach, 0.01, 1.2)));
+      ref.scale.setScalar(Math.max(0.001, lerp(0.15, 1, pose.swap) * clamp(reach, 0.01, 1.2) * (at.size ?? 1)));
     }
     if (prop.current && held) {
       const near = smoothstep(0.42, 0.2, Math.abs(travel.current - held.station));

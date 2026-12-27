@@ -59,8 +59,8 @@ export type Station = {
   accent: string;
   /** Kartu keterangan di sekitar objek 3D, maksimal tiga. Di bawah 1024px menjadi baris biasa. */
   cards: Fact[];
-  /** Isi `body` sudah ada di kartu, jadi tidak ditulis dua kali di halaman 3D. */
-  bodyInCards?: boolean;
+  /** Isi `body` dan `items` sudah ada di kartu, jadi tidak ditulis dua kali di halaman 3D. */
+  textInCards?: boolean;
 };
 
 /** Dua sisi website. Panel berselang-seling di antara keduanya. */
@@ -149,7 +149,7 @@ export const stations: Station[] = [
       { label: "Modul saya", value: "Buku KIA Interaktif" },
       { label: "Teknologi", value: "Laravel 11" },
     ],
-    bodyInCards: true,
+    textInCards: true,
   },
   {
     id: "gamelab",
@@ -186,7 +186,12 @@ export const stations: Station[] = [
     detail: emptyDetail(),
     tone: "light",
     accent: "wisata pesisir",
-    cards: [],
+    cards: [
+      { label: "BenIndo", value: "Toko online UMKM batik" },
+      { label: "PesisirKu", value: "Situs wisata pesisir, saya bangun dari nol" },
+      { label: "Teknologi", value: "Bootstrap 5" },
+    ],
+    textInCards: true,
   },
   {
     id: "skripsi",
@@ -215,7 +220,11 @@ export const stations: Station[] = [
     detail: emptyDetail(),
     tone: "dark",
     accent: "jurusan kuliah",
-    cards: [],
+    cards: [
+      { label: "Aplikasi web", value: "Laravel" },
+      { label: "Machine learning", value: "Random Forest, layanan Python" },
+    ],
+    textInCards: true,
   },
   {
     id: "pilah-yuk",

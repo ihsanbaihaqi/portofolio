@@ -3,6 +3,8 @@ import type { Station, StationId } from "@/data/portfolio";
 /** Letak kartu di area diorama (persen dari sisi kiri atau kanan, dan dari atas), diatur supaya tidak menutupi layar atau wajah robot. */
 const SPOTS: Partial<Record<StationId, [side: "left" | "right", x: number, top: number][]>> = {
   "klinik-mediva": [["left", 28, 82], ["right", 3, 82], ["left", 4, 82]],
+  gamelab: [["left", 22, 85], ["right", 3, 85], ["left", 8, 4]],
+  skripsi: [["left", 14, 85], ["right", 1, 5]],
 };
 
 /**

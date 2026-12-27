@@ -1,4 +1,4 @@
-/** Screenshot jarak dekat objek 3D. Perlu `npm run dev`. Pakai: node scripts/close.mjs <folder> */
+/** Screenshot jarak dekat objek 3D. Perlu `npm run dev`. Pakai: node scripts/close.mjs <folder> [url] [id,id,...] */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
@@ -18,15 +18,25 @@ const shots = [
   ["klinik-buku", "klinik-mediva", { at: [S + 4.6, 1.3, 2.6], distance: 4.6, azimuth: -0.05, elevation: 0.12 }],
   ["klinik-buku-samping", "klinik-mediva", { at: [S + 4.6, 1.3, 2.4], distance: 6, azimuth: -0.95, elevation: 0.25 }],
   ["klinik-robot", "klinik-mediva", { at: [S + 4.6, 2, 1.3], distance: 8.5, azimuth: -0.05, elevation: 0.12 }],
+  ["gamelab-kain", "gamelab", { at: [2 * S + 0.6, 4.6, -1.3], distance: 13, azimuth: 0.1, elevation: 0.05 }],
+  ["gamelab-urai", "gamelab", { at: [2 * S - 0.6, 4.8, -1.3], distance: 7, azimuth: 0.1, elevation: 0.05 }],
+  ["gamelab-tangan", "gamelab", { at: [2 * S - 1.7, 3.5, 0.4], distance: 6, azimuth: 0.1, elevation: 0.08 }],
+  ["gamelab-laptop", "gamelab", { at: [2 * S + 1.9, 1.1, 1], distance: 13, azimuth: 0.1, elevation: 0.2 }],
+  ["skripsi-pohon", "skripsi", { at: [3 * S - 0.2, 3.4, -0.8], distance: 15, azimuth: -0.06, elevation: 0.07 }],
+  ["skripsi-simpul", "skripsi", { at: [3 * S - 0.8, 2.9, -0.6], distance: 6.5, azimuth: -0.2, elevation: 0.12 }],
+  ["skripsi-daun", "skripsi", { at: [3 * S - 1.4, 5.2, -0.8], distance: 6.5, azimuth: 0.1, elevation: 0.05 }],
+  ["skripsi-robot", "skripsi", { at: [3 * S + 3.2, 2.5, 1.1], distance: 8.5, azimuth: -0.06, elevation: 0.08 }],
 ];
+const only = process.argv[4]?.split(",");
 const browser = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 // Satu per satu: terlalu banyak adegan sekaligus membuat benda belum selesai muncul saat difoto.
-for (const id of new Set(shots.map((s) => s[1]))) {
+for (const id of only ?? new Set(shots.map((s) => s[1]))) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 750 } });
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   await page.goto(`${url}/#${id}`);
   await page.waitForFunction(() => window.__render, null, { timeout: 30000 });
-  await page.waitForTimeout(2200);
+  // Di Skripsi jalurnya perlu waktu sampai ke daun.
+  await page.waitForTimeout(id === "skripsi" ? 5000 : 2200);
   await page.addStyleTag({ content: "main,header,nav{visibility:hidden}:root{--stage-h:100svh!important}.journey{--open:1!important}.journey-canvas{mask:none!important}" });
   for (const [name, station, close] of shots) {
     if (station !== id) continue;

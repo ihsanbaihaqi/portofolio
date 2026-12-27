@@ -39,6 +39,8 @@ const MATS = {
   ice: same("#BBD9FF", { rough: 0.45, coat: 0.5 }),
   ledOrange: same("#FF4A10", { rough: 0.6, glow: 1 }),
   ledIce: same("#9CC9FF", { rough: 0.6, glow: 0.95 }),
+  /** Alur kaca gelap yang bisa menyala, dipakai litMaterial(). */
+  groove: same("#1B2230", { rough: 0.2, coat: 1 }),
   /** Dinding dalam ruangan yang diterangi lampu hangat. */
   room: same("#FFE3CC", { rough: 0.8, glow: 0.6 }),
 } satisfies Record<string, Mat>;
@@ -133,8 +135,36 @@ totalEmissiveRadiance += vec3(1.0, 0.25, 0.05) * edgeGlow() * 1.6;`)
 }
 
 /** Satu material untuk semua objek. HP memakai versi tanpa lapisan clearcoat. */
-const solidMaterial = LOW ? new MeshStandardMaterial() : new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.09 });
+const create = () => (LOW ? new MeshStandardMaterial() : new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.09 }));
+const solidMaterial = create();
 solidMaterial.onBeforeCompile = patch;
+
+/**
+ * Permukaan yang sama, ditambah cahaya yang mengalir di "groove". Tiap titik punya atribut `tag`:
+ * bilangan bulatnya nomor ruas, pecahannya posisi di sepanjang ruas itu. fill = isi tiap ruas, 0 sampai 1.
+ */
+export function litMaterial(fill: { value: number[] }, glow: { value: number }) {
+  const m = create();
+  m.customProgramCacheKey = () => "lit";
+  m.onBeforeCompile = (shader) => {
+    patch(shader);
+    Object.assign(shader.uniforms, { uFill: fill, uGlow: glow });
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\nattribute float tag;\nuniform float uFill[${fill.value.length}];\nvarying float vLit;\nvarying float vTip;`)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat along = fract(tag);\nvTip = step(0.94, along);\nvLit = smoothstep(along, along + 0.1, uFill[int(floor(tag))] * 1.1);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uGlow;\nvarying float vLit;\nvarying float vTip;")
+      .replace("vec3 toEye =", `float lit = vLit * uGlow;
+bool groove = mi == ${names.indexOf("groove")};
+// Alur dan ujungnya (pecahan tag di atas 0.94) menyala penuh, keramik di sekitarnya ikut hangat.
+float full = groove ? 1.0 : vTip * 0.96;
+diffuseColor.rgb *= 1.0 - lit * full;
+vec3 heat = groove && vTip > 0.5 ? vec3(1.0, 0.5, 0.2) : vec3(1.0, 0.09, 0.012);
+totalEmissiveRadiance += heat * max(full, 0.09) * lit;
+vec3 toEye =`);
+  };
+  return m;
+}
 
 export function Solid({ geometry, ...props }: ThreeElements["mesh"] & { geometry: BufferGeometry }) {
   return <mesh castShadow receiveShadow geometry={geometry} material={solidMaterial} {...props} />;

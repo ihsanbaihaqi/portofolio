@@ -75,8 +75,8 @@ export function StationPanel({ station, onStart }: Props) {
                 <Actions station={station} onStart={onStart} />
               </div>
             )}
-            {station.body && !station.bodyInCards && <p className="mt-4 max-w-[55ch] lg:mt-4">{station.body}</p>}
-            {station.items.length > 0 && (
+            {station.body && !station.textInCards && <p className="mt-4 max-w-[55ch] lg:mt-4">{station.body}</p>}
+            {station.items.length > 0 && !station.textInCards && (
               <dl className="mt-4 grid gap-3 lg:mt-6">
                 {station.items.map((item) => (
                   <div key={item.name}>

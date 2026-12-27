@@ -20,7 +20,7 @@ await Promise.all(
     await page.waitForFunction(() => window.__render, null, { timeout: 30000 }).catch(() => console.log(width, "3D tidak jalan"));
     for (const id of ids) {
       await page.evaluate((h) => { location.hash = h; }, id);
-      await page.waitForTimeout(1900);
+      await page.waitForTimeout(id === "skripsi" ? 5600 : 1900);
       await page.screenshot({ path: `${out}/${width}-${id}.png` });
       const info = await page.evaluate((h) => {
         const s = document.getElementById(h);

@@ -19,7 +19,9 @@ const TABLE: View = { azimuth: -0.16, elevation: 0.2, look: 2.35, zoom: 1.02, x:
 const VIEWS: View[] = [
   { azimuth: 0, elevation: 0.1, look: 3.55, zoom: 1, x: 0.2 },
   { azimuth: -0.1, elevation: 0.2, look: 1.85, zoom: 1.15, x: 0.16 },
-  TABLE, TABLE, TABLE, TABLE, TABLE,
+  { azimuth: 0.1, elevation: 0.15, look: 2.95, zoom: 1.1, x: -0.05 },
+  { azimuth: -0.06, elevation: 0.07, look: 2.95, zoom: 1.05, x: 0.25 },
+  TABLE, TABLE, TABLE,
 ];
 
 /** Kamera jarak dekat untuk scripts/close.mjs, hanya di mode development. */

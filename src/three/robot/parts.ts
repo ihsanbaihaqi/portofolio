@@ -120,10 +120,14 @@ export const bodyModel = solid((k) => {
   }
 });
 
-export type HandPose = "open" | "point" | "hold";
+export type HandPose = "open" | "point" | "touch" | "aim" | "hold";
 /** Lekukan tiap jari (telunjuk, tengah, kelingking), dan jempol. */
-const CURL: Record<"open" | "point", { fingers: [number, number][]; thumb: [out: number, curl: number] }> = {
+const CURL: Record<"open" | "point" | "touch" | "aim", { fingers: [number, number][]; thumb: [out: number, curl: number] }> = {
   open: { fingers: [[0.1, 0.16], [0.02, 0.12], [0.16, 0.22]], thumb: [0.85, 0.2] },
+  // Meraba: telunjuk lurus, jari lain sedikit menekuk dan terbuka.
+  touch: { fingers: [[0, 0.04], [0.3, 0.34], [0.5, 0.5]], thumb: [0.95, 0.25] },
+  // Menunjuk dilihat dari punggung tangan: telunjuk lebih panjang, jempol terbuka.
+  aim: { fingers: [[0.02, 0.05], [1.75, 1.75], [1.75, 1.75]], thumb: [0.75, 0.2] },
   point: { fingers: [[0.02, 0.06], [1.62, 1.75], [1.68, 1.75]], thumb: [0.3, 1.1] },
 };
 
@@ -173,7 +177,7 @@ const hand = (pose: HandPose, side: 1 | -1) =>
     [-0.25, 0, 0.25].forEach((x, i) => {
       const n = side > 0 ? i : 2 - i;
       const r = [0.132, 0.138, 0.122][n];
-      k.group({ at: [x, 0.37 - Math.abs(x) * 0.22, 0.01], rot: [0, 0, -x * 0.5] }, () => finger(k, r, [0.15, 0.19, 0.12][n], 0.09, c.fingers[n]));
+      k.group({ at: [x, 0.37 - Math.abs(x) * 0.22, 0.01], rot: [0, 0, -x * 0.5] }, () => finger(k, r, [0.15, 0.19, 0.12][n] + (pose === "aim" && n === 0 ? 0.13 : 0), pose === "aim" && n === 0 ? 0.2 : 0.09, c.fingers[n]));
     });
     k.group({ at: [-side * 0.36, -0.08, 0.06], rot: [0, -side * 0.5, side * c.thumb[0]] }, () => finger(k, 0.128, 0.1, 0.09, [c.thumb[1] * 0.45, c.thumb[1] * 0.6]));
   });
@@ -181,6 +185,8 @@ const hand = (pose: HandPose, side: 1 | -1) =>
 const hands = {
   open: { 1: hand("open", 1), [-1]: hand("open", -1) },
   point: { 1: hand("point", 1), [-1]: hand("point", -1) },
+  touch: { 1: hand("touch", 1), [-1]: hand("touch", -1) },
+  aim: { 1: hand("aim", 1), [-1]: hand("aim", -1) },
   hold: { 1: hand("hold", 1), [-1]: hand("hold", -1) },
 };
 export const handModel = (pose: HandPose, side: 1 | -1) => hands[pose][side]();
