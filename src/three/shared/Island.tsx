@@ -1,9 +1,11 @@
+import { useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute } from "three";
-import { clay } from "./clay";
+import { Clay } from "./clay";
+import { Kit, LOW } from "./kit";
 
 const A = 5.4;
 const B = 4;
-const SEG = 72;
+const SEG = LOW ? 40 : 64;
 
 /** Setengah lebar pulau: lingkaran yang dibuat agak persegi. */
 function outline(angle: number): [number, number] {
@@ -48,11 +50,13 @@ const base = loft(
   5,
 );
 
-export function Island({ ground, rock }: { ground: string; rock: string }) {
-  return (
-    <group>
-      <mesh geometry={top} material={clay(ground)} receiveShadow />
-      <mesh geometry={base} material={clay(rock)} />
-    </group>
-  );
+/** Pulau beserta hiasan tanahnya, digabung menjadi satu mesh. */
+export function Island({ ground, rock, decor }: { ground: string; rock: string; decor?: (k: Kit) => void }) {
+  const geometry = useMemo(() => {
+    const k = new Kit();
+    k.add(top, ground).add(base, rock);
+    decor?.(k);
+    return k.build();
+  }, [ground, rock, decor]);
+  return <Clay geometry={geometry} castShadow={false} />;
 }

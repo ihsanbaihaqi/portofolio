@@ -1,18 +1,27 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type ComponentType, type RefObject, useEffect, useRef, useState } from "react";
 import { type Group, NeutralToneMapping } from "three";
-import { stations } from "@/data/portfolio";
+import { type StationId, stations } from "@/data/portfolio";
 import { travel } from "@/lib/travel";
+import { Klinik } from "./dioramas/Klinik";
+import { Pembuka } from "./dioramas/Pembuka";
 import { Sementara } from "./dioramas/Sementara";
 import { Railbus } from "./Railbus";
 import { CameraRig, Daylight } from "./Stage";
 import { Track } from "./Track";
 import { SPACING } from "./railPath";
+import { LOW } from "./shared/kit";
+
+const DIORAMAS: Partial<Record<StationId, ComponentType<{ station: number }>>> = {
+  pembuka: Pembuka,
+  "klinik-mediva": Klinik,
+};
 
 /** Hanya stasiun yang mungkin terlihat yang ikut digambar. */
 function StationSlot({ index }: { index: number }) {
+  const Diorama = DIORAMAS[stations[index].id] ?? Sementara;
   const diorama = useRef<Group>(null);
   const track = useRef<Group>(null);
   useFrame(() => {
@@ -22,7 +31,7 @@ function StationSlot({ index }: { index: number }) {
   });
   return (
     <>
-      <group ref={diorama} position-x={index * SPACING}><Sementara station={index} /></group>
+      <group ref={diorama} position-x={index * SPACING}><Diorama station={index} /></group>
       <group ref={track}><Track station={index} /></group>
     </>
   );
@@ -30,14 +39,13 @@ function StationSlot({ index }: { index: number }) {
 
 /** Angka render untuk pemeriksaan, hanya ada di mode development. */
 function DevStats() {
-  useFrame(({ gl }) => {
-    Object.assign(window, { __render: { calls: gl.info.render.calls, triangles: gl.info.render.triangles } });
+  useFrame(({ gl, scene }) => {
+    Object.assign(window, { __scene: scene, __render: { calls: gl.info.render.calls, triangles: gl.info.render.triangles } });
   });
   return null;
 }
 
 export default function World({ eventSource }: { eventSource: RefObject<HTMLDivElement | null> }) {
-  const [small] = useState(() => window.innerWidth < 1024 || matchMedia("(pointer: coarse)").matches);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -51,12 +59,12 @@ export default function World({ eventSource }: { eventSource: RefObject<HTMLDivE
       eventSource={eventSource as RefObject<HTMLElement>}
       eventPrefix="client"
       dpr={[1, 1.5]}
-      shadows={small ? false : "percentage"}
+      shadows={LOW ? false : "percentage"}
       frameloop={hidden ? "never" : "always"}
       gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, powerPreference: "high-performance" }}
     >
       <CameraRig />
-      <Daylight shadows={!small} />
+      <Daylight shadows={!LOW} />
       {stations.map((s, i) => <StationSlot key={s.id} index={i} />)}
       <Railbus />
       {process.env.NODE_ENV === "development" && <DevStats />}

@@ -1,50 +1,57 @@
 import type { ThreeElements } from "@react-three/fiber";
-import { type BufferGeometry, LatheGeometry, MeshStandardMaterial, Vector2 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { useMemo } from "react";
+import { type BufferGeometry, CanvasTexture, MeshStandardMaterial, SRGBColorSpace } from "three";
+import { LOW } from "./kit";
 
-/** Palet objek 3D: warna panel, ditambah krem dan kuning. */
-export const C = {
-  blue: "#1E3BFF",
-  green: "#00564F",
-  leaf: "#1F8A6D",
-  maroon: "#7A1F2B",
-  navy: "#15182B",
-  orange: "#FF8A1F",
-  lilac: "#D9CCFF",
-  night: "#0E1B52",
-  cream: "#FFF1DC",
-  sun: "#FFC93C",
-} as const;
+/** Satu material matte untuk semua objek clay. Warnanya ada di geometri. */
+export const clayMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 
-const geometries = new Map<string, BufferGeometry>();
-const materials = new Map<string, MeshStandardMaterial>();
-
-function cached(key: string, make: () => BufferGeometry) {
-  let g = geometries.get(key);
-  if (!g) geometries.set(key, (g = make()));
-  return g;
+export function Clay({ geometry, ...props }: ThreeElements["mesh"] & { geometry: BufferGeometry }) {
+  return <mesh castShadow receiveShadow geometry={geometry} material={clayMaterial} {...props} />;
 }
 
-/** Material clay matte, satu untuk tiap warna. */
-export function clay(color: string, roughness = 0.72) {
-  const key = `${color}|${roughness}`;
-  let m = materials.get(key);
-  if (!m) materials.set(key, (m = new MeshStandardMaterial({ color, roughness })));
-  return m;
-}
+/** [x, z, lebar, dalam, putaran, pekat]. Bulat kalau putaran = "o". */
+export type Blob = [x: number, z: number, w: number, d: number, turn?: number | "o", strength?: number];
 
-export const boxGeometry = (w: number, h: number, d: number, r: number, seg = 3) =>
-  cached(`b${w}|${h}|${d}|${r}|${seg}`, () => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2, h / 2, d / 2)));
-
-export const latheGeometry = (points: [number, number][], seg = 24) =>
-  cached(`l${seg}|${points.join()}`, () => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), seg));
-
-type MeshProps = Omit<ThreeElements["mesh"], "args">;
-
-export function Box({ size, r = 0.08, seg, color, ...props }: MeshProps & { size: [number, number, number]; r?: number; seg?: number; color: string }) {
-  return <mesh castShadow receiveShadow geometry={boxGeometry(...size, r, seg)} material={clay(color)} {...props} />;
-}
-
-export function Lathe({ points, seg, color, ...props }: MeshProps & { points: [number, number][]; seg?: number; color: string }) {
-  return <mesh castShadow receiveShadow geometry={latheGeometry(points, seg)} material={clay(color)} {...props} />;
+/**
+ * Bayangan kontak di bawah objek, digambar di kode. Satu bidang untuk seluruh permukaan,
+ * dan tetap ada di HP yang bayangan real-time-nya dimatikan.
+ */
+export function Contact({ blobs, size, ...props }: Omit<ThreeElements["mesh"], "args"> & { blobs: Blob[]; size: [number, number] }) {
+  const [w, d] = size;
+  const texture = useMemo(() => {
+    const k = (LOW ? 384 : 768) / w;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * k);
+    canvas.height = Math.round(d * k);
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      // shadowBlur dipakai karena Safari tidak mendukung ctx.filter. Bentuk aslinya digambar di luar canvas.
+      const off = canvas.width * 2;
+      ctx.shadowOffsetX = off;
+      for (const [x, z, bw, bd, turn = 0, strength = 1] of blobs) {
+        for (const [grow, blur, alpha] of [[0.12, 0.42, 0.34], [0, 0.1, 0.42]]) {
+          ctx.shadowColor = `rgb(12 12 34 / ${alpha * strength})`;
+          ctx.shadowBlur = blur * k;
+          ctx.setTransform(1, 0, 0, 1, (x + w / 2) * k - off, (z + d / 2) * k);
+          if (turn !== "o") ctx.rotate(-turn);
+          const pw = (bw + grow) * k;
+          const pd = (bd + grow) * k;
+          ctx.beginPath();
+          if (turn === "o") ctx.ellipse(0, 0, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+          else ctx.roundRect(-pw / 2, -pd / 2, pw, pd, 0.12 * k);
+          ctx.fill();
+        }
+      }
+    }
+    const t = new CanvasTexture(canvas);
+    t.colorSpace = SRGBColorSpace;
+    return t;
+  }, [blobs, w, d]);
+  return (
+    <mesh rotation-x={-Math.PI / 2} renderOrder={1} {...props}>
+      <planeGeometry args={size} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
 }

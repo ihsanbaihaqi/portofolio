@@ -47,13 +47,19 @@ export function StationPanel({ station, onStart }: Props) {
       )}
       <div className="panel-body" data-panel-body>
         <div className="wrap-content grid grid-cols-12 pt-(--title-top) pb-10">
-          <div className="col-span-12 lg:col-span-5" data-panel-text>
+          <div className="col-span-12 flex flex-col items-start lg:col-span-5" data-panel-text>
             <p className="inline-block rounded-lg border-2 border-current px-3 py-1 text-[15px] leading-tight font-bold">
               {station.plate}
             </p>
-            <Heading id={titleId} className="text-title mt-3 lg:mt-4">{station.title}</Heading>
-            <p className="text-subtitle mt-4 lg:mt-6">{station.subtitle}</p>
-            {station.body && <p className="mt-3 max-w-[55ch] lg:mt-4">{station.body}</p>}
+            <Heading id={titleId} className="text-title mt-2 lg:mt-4">{station.title}</Heading>
+            <p className="text-subtitle mt-2 lg:mt-6">{station.subtitle}</p>
+            {/* Di HP tombol langsung setelah subjudul supaya terlihat tanpa menggulir. */}
+            {hasActions && (
+              <div className="mt-3 flex flex-wrap gap-3 lg:order-last lg:mt-8">
+                <Actions station={station} onStart={onStart} />
+              </div>
+            )}
+            {station.body && <p className="mt-4 max-w-[55ch] lg:mt-4">{station.body}</p>}
             {station.items.length > 0 && (
               <dl className="mt-4 grid gap-3 lg:mt-6">
                 {station.items.map((item) => (
@@ -68,11 +74,6 @@ export function StationPanel({ station, onStart }: Props) {
               <p className="mt-3 max-w-[55ch] lg:mt-4">
                 <span className="font-bold">Teknologi:</span> {station.tech.join(", ")}
               </p>
-            )}
-            {hasActions && (
-              <div className="mt-6 flex flex-wrap gap-3 lg:mt-8">
-                <Actions station={station} onStart={onStart} />
-              </div>
             )}
           </div>
         </div>

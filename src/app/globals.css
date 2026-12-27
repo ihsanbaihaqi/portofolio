@@ -17,7 +17,7 @@
   --nav-h: 80px;
   --gutter: 16px;
   --stage-h: 45svh;
-  --title-top: 16px;
+  --title-top: 8px;
 }
 
 @media (min-width: 768px) {

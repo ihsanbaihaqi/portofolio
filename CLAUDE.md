@@ -8,17 +8,18 @@ Di awal sesi, baca BRIEF.md (permintaan lengkap) dan file ini. Baca juga @AGENTS
 
 ## Tahap
 - [x] 1. Setup, token, data, scroll, rel, kamera dan railbus dengan objek sementara
-- [ ] 2. Railbus, diorama pembuka, Klinik Mediva sampai final (acuan gaya), lalu tunggu persetujuan
+- [x] 2. Railbus, diorama pembuka, Klinik Mediva (acuan gaya), menunggu persetujuan
 - [ ] 3. GAMELAB dan Skripsi
 - [ ] 4. Pilah Yuk! dan gamenya, Proyek lain, Kontak
 - [ ] 5. /ringkas final, panel detail, tombol "Lihat gambar", ASET.md
 - [ ] 6. Versi HP, performa, aksesibilitas, SEO, cek build, langkah Vercel
 
-Posisi sekarang: tahap 1 selesai, menunggu "lanjut" dan jawaban pertanyaan detail proyek (stasiun 2 sampai 5) untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+Posisi sekarang: tahap 2 selesai, menunggu persetujuan gaya sebelum tahap 3. Jawaban detail proyek (stasiun 2 sampai 5) menyusul sebelum tahap 5 untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
 
 Catatan untuk tahap berikutnya:
-- `dioramas/Sementara.tsx` dan `Railbus.tsx` masih sementara.
-- Di 360x740 tombol Pembuka masih di bawah lipatan (teks harus digulir sekitar 84px). Selesaikan di tahap 6.
+- `dioramas/Sementara.tsx` masih dipakai stasiun 3 sampai 7.
+- Kontak memakai ulang `shared/Desk.tsx` (versi malam, lampu menyala).
+- Di bawah 1024px tombol diletakkan tepat setelah subjudul supaya terlihat tanpa menggulir.
 - /ringkas baru kerangka.
 
 ## Token desain
@@ -31,11 +32,16 @@ Catatan untuk tahap berikutnya:
 - `src/data/portfolio.ts`: satu-satunya sumber isi.
 - `src/lib/travel.ts`: posisi perjalanan (0 sampai 6) di luar state React. `Journey.tsx` mengisinya dari scroll dan menulis `--p`, `--bg`, `--fg`, `--open`; canvas membacanya di useFrame.
 - `--open` membuka tirai kiri canvas saat melaju. Saat berhenti kolom teks selalu bersih dari objek 3D.
-- `src/three/railPath.ts`: bentuk rel dan jarak stasiun. `Stage.tsx`: kamera dan cahaya per jam. `shared/`: clay (material dan geometri di-cache), Pop, Island, Laptop, Trees, screen. Satu file per diorama di `dioramas/`.
+- `src/three/railPath.ts`: bentuk rel dan jarak stasiun. `Stage.tsx`: kamera dan cahaya per jam. Satu file per diorama di `dioramas/`, didaftarkan di `World.tsx`.
+- `shared/kit.ts`: semua bentuk clay dibuat lewat `Kit` / `model()`, yang menggabungkannya menjadi satu geometri berwarna per-vertex (satu kit = satu draw call). `LOW` = versi ringan untuk HP dan layar di bawah 1024px. Benda baru wajib lewat sini.
+- `shared/`: Clay dan Contact (bayangan kontak, wajib untuk tiap benda di tanah atau meja), Pop, Reactive (reaksi kursor), Island, Laptop, Desk, Sign, nature, screen.
+- Teks di canvas 3D selalu lewat `useCanvasTexture`, yang menunggu `fontReady()`.
+- Bayangan menggambar geometri dua kali. Untuk objek rumit pakai bentuk pengganti (lihat `shadowBody` di Railbus) dan matikan castShadow pada hiasan tanah.
 - Batas per tampilan: 150 draw call dan 150 ribu segitiga di laptop, separuhnya di bawah 1024px. Bayangan hanya di desktop.
 
 ## Pemeriksaan
 Dengan `npm run dev` menyala:
 - `node scripts/shot.mjs <folder>`: screenshot 360, 768, 1440 dan angka render (angka hanya ada di mode development)
+- `node scripts/close.mjs <folder>`: screenshot jarak dekat objek 3D
 - `node scripts/check.mjs <url> <folder>`: uji navigasi, reduced motion, tanpa WebGL
 Lalu `npm run lint` dan `npm run build`.

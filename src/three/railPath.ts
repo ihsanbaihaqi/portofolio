@@ -1,17 +1,18 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { LAST_STATION } from "@/data/portfolio";
 import { smoothstep } from "@/lib/travel";
+import { LOW } from "./shared/kit";
 
 /** Jarak antar stasiun dalam satuan dunia. */
 export const SPACING = 22;
 /** Railbus berhenti di sisi kanan pulau supaya tidak menutupi objek utama. */
-export const STOP_OFFSET = 2.5;
+export const STOP_OFFSET = 2.1;
 export const TRACK_START = -4.3;
 export const TRACK_END = LAST_STATION * SPACING + 4.4;
 /** Tinggi permukaan atas rel dari tanah pulau. */
 export const RAIL_TOP = 0.27;
 
-const TRACK_Z = 2.45;
+const TRACK_Z = 2.6;
 const DIP = 2.1;
 const SWING = 1.3;
 
@@ -28,7 +29,7 @@ export const busX = (p: number) => p * SPACING + STOP_OFFSET;
  * Menyapu penampang tertutup di sepanjang rel.
  * Penampang ditulis sebagai [samping, tinggi], berurutan searah jarum jam dilihat dari depan.
  */
-export function sweepTrack(x0: number, x1: number, section: [number, number][], step = 0.4) {
+export function sweepTrack(x0: number, x1: number, section: [number, number][], step = LOW ? 0.7 : 0.5) {
   const n = Math.max(1, Math.round((x1 - x0) / step));
   const m = section.length;
   const pos: number[] = [];
@@ -66,6 +67,7 @@ export function sweepTrack(x0: number, x1: number, section: [number, number][], 
 
 /** Penampang persegi bersudut bulat. */
 export function roundedSection(w: number, y0: number, y1: number, r: number): [number, number][] {
+  const n = LOW ? 1 : 2;
   const out: [number, number][] = [];
   const corners: [number, number, number][] = [
     [w / 2 - r, y1 - r, 0],
@@ -74,8 +76,8 @@ export function roundedSection(w: number, y0: number, y1: number, r: number): [n
     [-w / 2 + r, y1 - r, -Math.PI * 1.5],
   ];
   for (const [cx, cy, a0] of corners) {
-    for (let i = 0; i <= 3; i++) {
-      const a = a0 + Math.PI / 2 - (i / 3) * (Math.PI / 2);
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + Math.PI / 2 - (i / n) * (Math.PI / 2);
       out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
     }
   }

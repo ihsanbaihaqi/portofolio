@@ -1,64 +1,46 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { InstancedMesh, Object3D } from "three";
+import { useMemo } from "react";
 import { LAST_STATION } from "@/data/portfolio";
-import { Box, boxGeometry, C, clay } from "./shared/clay";
+import { Clay } from "./shared/clay";
+import { C, Kit } from "./shared/kit";
 import { roundedSection, SPACING, sweepTrack, TRACK_END, TRACK_START, trackPoint } from "./railPath";
 
-const GAUGE = 0.29;
-const STEP = 0.52;
-const bed = roundedSection(1.16, 0, 0.14, 0.06);
-const rail = (side: number) => roundedSection(0.09, 0.17, 0.27, 0.03).map(([s, h]): [number, number] => [s + side * GAUGE, h]);
+export const GAUGE = 0.33;
+const STEP = 0.5;
+const bed = roundedSection(1.2, 0, 0.14, 0.06);
+const rail = (side: number) => roundedSection(0.08, 0.17, 0.27, 0.03).map(([s, h]): [number, number] => [s + side * GAUGE, h]);
 
-/** Potongan rel di sekitar satu stasiun, koordinat dunia. */
+function buffer(k: Kit, x: number) {
+  const p = trackPoint(x);
+  k.group({ at: [p.x, p.y, p.z] }, () => {
+    for (const z of [-GAUGE, GAUGE]) {
+      k.box([0.16, 0.72, 0.14], 0.05, C.navy, [0, 0.44, z]);
+      k.box([0.12, 0.62, 0.1], 0.04, C.navy, [x < 0 ? -0.18 : 0.18, 0.36, z], [0, 0, x < 0 ? -0.5 : 0.5]);
+    }
+    k.box([0.24, 0.26, 1.08], 0.09, C.orange, [0, 0.66, 0]);
+    for (const z of [-0.3, 0, 0.3]) k.box([0.26, 0.2, 0.12], 0.04, C.cream, [0, 0.66, z], [0.35, 0, 0]);
+  });
+}
+
+/** Potongan rel di sekitar satu stasiun, koordinat dunia. Satu mesh. */
 export function Track({ station }: { station: number }) {
   const x0 = Math.max(TRACK_START, (station - 0.5) * SPACING);
   const x1 = Math.min(TRACK_END, (station + 0.5) * SPACING);
-  const sleepers = useRef<InstancedMesh>(null);
-  const count = Math.floor((x1 - x0) / STEP);
-
-  const geo = useMemo(
-    () => ({ bed: sweepTrack(x0, x1, bed), left: sweepTrack(x0, x1, rail(-1)), right: sweepTrack(x0, x1, rail(1)) }),
-    [x0, x1],
-  );
-
-  useLayoutEffect(() => {
-    const mesh = sleepers.current;
-    if (!mesh) return;
-    const o = new Object3D();
+  const geometry = useMemo(() => {
+    const k = new Kit();
+    k.add(sweepTrack(x0, x1, bed), C.cream);
+    k.add(sweepTrack(x0, x1, rail(-1)), C.navy).add(sweepTrack(x0, x1, rail(1)), C.navy);
+    const count = Math.floor((x1 - x0) / STEP);
     for (let i = 0; i < count; i++) {
       const x = x0 + (i + 0.5) * STEP;
-      const a = trackPoint(x - 0.05);
-      const b = trackPoint(x + 0.05).sub(a);
-      trackPoint(x, o.position);
-      o.position.y += 0.15;
-      o.rotation.set(0, Math.atan2(-b.z, b.x), Math.atan2(b.y, b.x), "YZX");
-      o.updateMatrix();
-      mesh.setMatrixAt(i, o.matrix);
+      const p = trackPoint(x);
+      const d = trackPoint(x + 0.05).sub(trackPoint(x - 0.05));
+      k.group({ at: [p.x, p.y, p.z], rot: [0, Math.atan2(-d.z, d.x), 0] }, () => {
+        k.box([0.2, 0.09, 0.96], 0.04, C.maroon, [0, 0.15, 0], [0, 0, Math.atan2(d.y, Math.hypot(d.x, d.z))], 1);
+      });
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [count, x0]);
-
-  return (
-    <group>
-      <mesh geometry={geo.bed} material={clay(C.cream)} castShadow receiveShadow />
-      <mesh geometry={geo.left} material={clay(C.navy, 0.5)} castShadow />
-      <mesh geometry={geo.right} material={clay(C.navy, 0.5)} castShadow />
-      <instancedMesh ref={sleepers} args={[boxGeometry(0.2, 0.09, 0.92, 0.04, 2), clay(C.maroon), count]} receiveShadow />
-      {station === 0 && <Buffer x={TRACK_START + 0.15} />}
-      {station === LAST_STATION && <Buffer x={TRACK_END - 0.15} />}
-    </group>
-  );
-}
-
-/** Penahan di ujung rel. */
-function Buffer({ x }: { x: number }) {
-  const p = trackPoint(x);
-  return (
-    <group position={p}>
-      <Box size={[0.18, 0.75, 0.16]} r={0.06} color={C.navy} position={[0, 0.45, -GAUGE]} />
-      <Box size={[0.18, 0.75, 0.16]} r={0.06} color={C.navy} position={[0, 0.45, GAUGE]} />
-      <Box size={[0.26, 0.28, 1.05]} r={0.1} color={C.orange} position={[0, 0.68, 0]} />
-    </group>
-  );
+    if (station === 0) buffer(k, TRACK_START + 0.15);
+    if (station === LAST_STATION) buffer(k, TRACK_END - 0.15);
+    return k.build();
+  }, [station, x0, x1]);
+  return <Clay geometry={geometry} castShadow={false} />;
 }

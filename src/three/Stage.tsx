@@ -9,8 +9,12 @@ const FOV = 26;
 const AZIMUTH = -0.3;
 const ELEVATION = 0.36;
 /** Ruang yang harus selalu muat di area diorama. */
-const FIT = { width: 11.4, height: 8 };
-const LOOK_Y = 0.95;
+const FIT = { width: 11.4, height: 8.1 };
+const LOOK_Y = 0.9;
+
+/** Kamera jarak dekat untuk scripts/close.mjs, hanya di mode development. */
+type Close = { at: [number, number, number]; distance: number; azimuth: number; elevation: number };
+const closeUp = () => (process.env.NODE_ENV === "development" ? (window as { __close?: Close }).__close : undefined);
 
 const cssPx = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 
@@ -45,6 +49,16 @@ export function CameraRig() {
     const key = `${size.width}x${size.height}`;
     if (framed.current.size !== key) {
       framed.current = { size: key, distance: frameCamera(camera, size.width, size.height) };
+    }
+    const close = closeUp();
+    if (close) {
+      const { at, distance, azimuth, elevation } = close;
+      const flat = Math.cos(elevation) * distance;
+      camera.clearViewOffset();
+      camera.position.set(at[0] + Math.sin(azimuth) * flat, at[1] + Math.sin(elevation) * distance, at[2] + Math.cos(azimuth) * flat);
+      camera.lookAt(...at);
+      framed.current.size = "";
+      return;
     }
     const p = travel.current;
     const between = smoothstep(0, 0.5, Math.abs(p - Math.round(p)));
@@ -106,7 +120,7 @@ export function Daylight({ shadows }: { shadows: boolean }) {
       <directionalLight
         ref={sun}
         castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-radius={5}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
