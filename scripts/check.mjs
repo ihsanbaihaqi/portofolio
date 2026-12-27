@@ -25,6 +25,26 @@ const open = async (options = {}, hash = "") => {
 };
 
 const tests = {
+  // Browser dibekukan sebentar di tengah jalan: tujuan dan hash tidak boleh berhenti di stasiun antara.
+  async tersendat() {
+    const page = await open();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      window.hashes = [];
+      const replace = history.replaceState.bind(history);
+      history.replaceState = (state, title, url) => { if (url) window.hashes.push(String(url)); replace(state, title, url); };
+      const m = document.querySelector("main");
+      let count = 0;
+      m.addEventListener("scroll", () => {
+        if (++count % 8) return;
+        const end = performance.now() + 220;
+        while (performance.now() < end);
+      });
+    });
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => location.hash === "#skripsi", null, { timeout: 8000 }).catch(() => {});
+    expect("tersendat: hash hanya mencatat tujuan akhir", await page.evaluate(() => window.hashes.join(",")), "#skripsi");
+  },
   async rodaMouse() {
     const page = await open();
     await page.mouse.move(300, 300);
@@ -94,8 +114,10 @@ const tests = {
     console.log("info  sisa gulir teks di 1024x768:", over);
   },
 };
-await Promise.all(Object.entries(tests).map(async ([name, run]) => {
+// Satu per satu: beberapa adegan 3D sekaligus berebut GPU dan membuat hasil uji waktu tidak bisa dipercaya.
+for (const [name, run] of Object.entries(tests)) {
   try { await run(); } catch (e) { failed++; console.log("GAGAL", name, e.message.split("\n")[0]); }
-}));
+  await Promise.all(browser.contexts().map((c) => c.close()));
+}
 await browser.close();
 process.exit(failed ? 1 : 0);

@@ -84,7 +84,13 @@ export function Journey() {
     const progress = () => el.scrollLeft / Math.max(1, el.clientWidth);
 
     const onSettled = () => {
-      const i = clamp(Math.round(progress()), 0, LAST_STATION);
+      const p = progress();
+      const i = clamp(Math.round(p), 0, LAST_STATION);
+      // Browser tersendat di tengah jalan: belum sampai, tunggu lagi.
+      if (Math.abs(p - i) > 0.02) {
+        settle = window.setTimeout(onSettled, 160);
+        return;
+      }
       intent.current = i;
       const hash = `#${stations[i].id}`;
       if (location.hash !== hash && (location.hash || i > 0)) {

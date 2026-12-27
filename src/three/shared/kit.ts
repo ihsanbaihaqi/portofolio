@@ -60,6 +60,8 @@ export class Kit {
   private stack: Matrix4[] = [new Matrix4()];
   /** Pencerah warna untuk bagian dalam ruangan yang tidak terkena matahari. */
   glow = 1;
+  /** Kalau diisi, tiap titik mendapat atribut "tag" untuk dibaca shader. */
+  tagger: ((v: Vector3) => number) | null = null;
   private bend: ((v: Vector3) => void) | null = null;
 
   add(geometry: BufferGeometry, color: string, place: Place = {}) {
@@ -77,6 +79,12 @@ export class Kit {
     const colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) colors.set([r * this.glow, gr * this.glow, b * this.glow], i * 3);
     g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    if (this.tagger) {
+      const v = new Vector3();
+      const tags = new Float32Array(p.count);
+      for (let i = 0; i < p.count; i++) tags[i] = this.tagger(v.fromBufferAttribute(p, i));
+      g.setAttribute("tag", new Float32BufferAttribute(tags, 1));
+    }
     this.parts.push(g);
     return this;
   }
@@ -139,14 +147,14 @@ export class Kit {
   }
 
   /** Bentuk 2D yang ditebalkan dengan bevel, berpusat di z = 0. */
-  extrude(shape: Shape, depth: number, bevel: number, color: string, place: Place = {}) {
+  extrude(shape: Shape, depth: number, bevel: number, color: string, place: Place = {}, curve = 6) {
     const g = new ExtrudeGeometry(shape, {
       depth: Math.max(depth - bevel * 2, 0.001),
       bevelThickness: bevel,
       bevelSize: bevel,
       bevelOffset: -bevel,
       bevelSegments: LOW || bevel < 0.03 ? 1 : 2,
-      curveSegments: LOW ? 3 : 6,
+      curveSegments: LOW ? Math.min(curve, 3) : curve,
       bevelEnabled: bevel > 0,
     });
     g.translate(0, 0, -(depth - bevel * 2) / 2);

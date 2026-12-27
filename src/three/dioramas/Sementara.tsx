@@ -7,11 +7,9 @@ import { tree } from "../shared/nature";
 import { Pop } from "../shared/Pop";
 import { SignFace } from "../shared/Sign";
 
-/** Isi pulau sementara untuk stasiun 3 sampai 7. Diganti di tahap 3 dan 4. */
+/** Isi pulau sementara untuk stasiun 5 sampai 7. Diganti di tahap 4. */
 
 const LOOK: Record<number, { ground: string; rock: string; bg: string; fg: string }> = {
-  2: { ground: C.sun, rock: C.cream, bg: C.cream, fg: C.maroon },
-  3: { ground: C.leaf, rock: C.lilac, bg: C.lilac, fg: C.navy },
   4: { ground: C.leaf, rock: C.cream, bg: C.night, fg: C.sun },
   5: { ground: C.leaf, rock: C.maroon, bg: C.blue, fg: C.cream },
   6: { ground: C.leaf, rock: C.lilac, bg: C.sun, fg: C.navy },

@@ -8,16 +8,16 @@ Di awal sesi, baca BRIEF.md (permintaan lengkap) dan file ini. Baca juga @AGENTS
 
 ## Tahap
 - [x] 1. Setup, token, data, scroll, rel, kamera dan railbus dengan objek sementara
-- [x] 2. Railbus, diorama pembuka, Klinik Mediva (acuan gaya), menunggu persetujuan
-- [ ] 3. GAMELAB dan Skripsi
+- [x] 2. Railbus, diorama pembuka, Klinik Mediva (gaya disetujui sebagai acuan)
+- [x] 3. GAMELAB dan Skripsi, menunggu persetujuan
 - [ ] 4. Pilah Yuk! dan gamenya, Proyek lain, Kontak
 - [ ] 5. /ringkas final, panel detail, tombol "Lihat gambar", ASET.md
 - [ ] 6. Versi HP, performa, aksesibilitas, SEO, cek build, langkah Vercel
 
-Posisi sekarang: tahap 2 selesai, menunggu persetujuan gaya sebelum tahap 3. Jawaban detail proyek (stasiun 2 sampai 5) menyusul sebelum tahap 5 untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+Posisi sekarang: tahap 3 selesai, menunggu persetujuan sebelum tahap 4. Jawaban detail proyek (stasiun 2 sampai 5) menyusul sebelum tahap 5 untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
 
 Catatan untuk tahap berikutnya:
-- `dioramas/Sementara.tsx` masih dipakai stasiun 3 sampai 7.
+- `dioramas/Sementara.tsx` masih dipakai stasiun 5 sampai 7.
 - Kontak memakai ulang `shared/Desk.tsx` (versi malam, lampu menyala).
 - Di bawah 1024px tombol diletakkan tepat setelah subjudul supaya terlihat tanpa menggulir.
 - /ringkas baru kerangka.
@@ -37,7 +37,10 @@ Catatan untuk tahap berikutnya:
 - `shared/`: Clay dan Contact (bayangan kontak, wajib untuk tiap benda di tanah atau meja), Pop, Reactive (reaksi kursor), Island, Laptop, Desk, Sign, nature, screen.
 - Teks di canvas 3D selalu lewat `useCanvasTexture`, yang menunggu `fontReady()`.
 - Bayangan menggambar geometri dua kali. Untuk objek rumit pakai bentuk pengganti (lihat `shadowBody` di Railbus) dan matikan castShadow pada hiasan tanah.
-- Batas per tampilan: 150 draw call dan 150 ribu segitiga di laptop, separuhnya di bawah 1024px. Bayangan hanya di desktop.
+- Tiap pulau punya siluet sendiri lewat prop `shape` di `Island` (lihat Gamelab dan Skripsi). Pilah Yuk!, Proyek lain, dan Kontak juga harus berbeda.
+- Gerak kecil (kain, ombak, perahu, jalur pohon, kunang-kunang) selalu memeriksa `travel.reduced` dan berhenti saat stasiunnya jauh.
+- Fiber menyalin nilai `uniforms` dan `instanceMatrix` yang diberikan sebagai prop. Untuk nilai yang dipakai bersama, buat material utuh atau pasang lewat ref.
+- Batas segitiga: tiap stasiun 140 ribu di laptop, puncak saat melaju 150 ribu, HP 75 ribu. Batas draw call: 150 di laptop, 75 di HP. Bayangan hanya di desktop.
 
 ## Pemeriksaan
 Dengan `npm run dev` menyala:

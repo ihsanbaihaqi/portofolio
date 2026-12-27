@@ -67,7 +67,7 @@ const HEAD = 1.1;
 const WINDOWS = [-0.66, -0.32, 0.42];
 const DOOR = 0.05;
 const layer = (k: Kit, y0: number, y1: number, bevel: number, inset: number, color: string) =>
-  k.extrude(plan(inset), y1 - y0, bevel, color, { at: [0, (y0 + y1) / 2, 0], rot: [-Math.PI / 2, 0, 0] });
+  k.extrude(plan(inset), y1 - y0, bevel, color, { at: [0, (y0 + y1) / 2, 0], rot: [-Math.PI / 2, 0, 0] }, 5);
 
 const body = model((k) => {
   k.deform(rake, () => {
@@ -85,19 +85,19 @@ const body = model((k) => {
         ...WINDOWS.map((x): [number, number, number, number, number] => [0.25, 0.29, 0.05, x, 0.91]),
         [0.32, 0.36, 0.02, DOOR, 0.91],
       ]);
-      k.extrude(wall, 0.05, 0.006, C.sun, { at: [0, 0, s * (HALF - 0.026)] });
+      k.extrude(wall, 0.05, 0.006, C.sun, { at: [0, 0, s * (HALF - 0.026)] }, 2);
       for (const x of WINDOWS) {
-        k.extrude(frameShape(0.29, 0.33, 0.065, 0.026), 0.035, 0.008, C.navy, { at: [x, 0.91, s * HALF] });
+        k.extrude(frameShape(0.29, 0.33, 0.065, 0.026), 0.035, 0.008, C.navy, { at: [x, 0.91, s * HALF] }, 2);
         // Kisi jendela geser.
-        k.box([0.24, 0.016, 0.02], 0.006, C.navy, [x, 0.98, s * (HALF - 0.012)], undefined, 1);
+        k.box([0.24, 0.016, 0.02], 0.006, C.navy, [x, 0.98, s * (HALF - 0.012)], undefined, 0);
       }
 
       // Pintu lipat dua daun.
       const door = withHoles(roundRect(0.36, 0.78, 0.04, 0, 0), [[0.105, 0.34, 0.035, -0.08, 0.16], [0.105, 0.34, 0.035, 0.08, 0.16]]);
-      k.extrude(door, 0.04, 0.008, C.cream, { at: [DOOR, 0.73, s * (HALF + 0.004)] });
-      k.extrude(frameShape(0.42, 0.84, 0.06, 0.028), 0.05, 0.01, C.navy, { at: [DOOR, 0.73, s * (HALF + 0.004)] });
-      k.box([0.014, 0.74, 0.05], 0.005, C.navy, [DOOR, 0.73, s * (HALF + 0.006)], undefined, 1);
-      for (const dx of [-0.035, 0.035]) k.box([0.016, 0.2, 0.02], 0.007, C.orange, [DOOR + dx, 0.64, s * (HALF + 0.035)], undefined, 1);
+      k.extrude(door, 0.04, 0.008, C.cream, { at: [DOOR, 0.73, s * (HALF + 0.004)] }, 2);
+      k.extrude(frameShape(0.42, 0.84, 0.06, 0.028), 0.05, 0.01, C.navy, { at: [DOOR, 0.73, s * (HALF + 0.004)] }, 2);
+      k.box([0.014, 0.74, 0.05], 0.005, C.navy, [DOOR, 0.73, s * (HALF + 0.006)], undefined, 0);
+      for (const dx of [-0.035, 0.035]) k.box([0.016, 0.2, 0.02], 0.007, C.orange, [DOOR + dx, 0.64, s * (HALF + 0.035)], undefined, 0);
       k.box([0.46, 0.035, 0.14], 0.015, C.navy, [DOOR, 0.26, s * (HALF + 0.02)], undefined, 1);
 
       // Garis sambungan panel dan baut kecil.
@@ -106,7 +106,7 @@ const body = model((k) => {
       k.tube([[0.63, 1.06, s * 0.44], [0.72, 1.08, s * 0.53], [0.74, 1.03, s * 0.55]], 0.011, C.navy, {}, 8);
       k.box([0.03, 0.14, 0.07], 0.014, C.navy, [0.74, 0.96, s * 0.55], undefined, 1);
       // Tiang kaca depan di sudut.
-      k.box([0.045, HEAD - SILL + 0.04, 0.05], 0.015, C.sun, [0.6, 0.91, s * (HALF - 0.02)], undefined, 1);
+      k.box([0.045, HEAD - SILL + 0.04, 0.05], 0.015, C.sun, [0.6, 0.91, s * (HALF - 0.02)], undefined, 0);
       // Wiper.
       const z0 = s * 0.06;
       const z1 = s * 0.25;
@@ -114,22 +114,22 @@ const body = model((k) => {
       k.tube([[noseX(s * 0.12) - 0.018, 0.83, s * 0.12], [noseX(z1) - 0.02, 0.87, z1], [noseX(s * 0.36) - 0.02, 0.91, s * 0.36]], 0.015, C.navy, {}, 6);
       k.ball(0.026, C.navy, [noseX(z0) + 0.015, 0.735, z0]);
       // Rumah lampu.
-      k.puck(0.1, 0.05, C.cream, [noseX(0.25) - 0.035, 0.53, s * 0.25], [0, s * -0.42, -Math.PI / 2], LOW ? 10 : 20);
+      k.puck(0.1, 0.05, C.cream, [noseX(0.25) - 0.035, 0.53, s * 0.25], [0, s * -0.42, -Math.PI / 2], LOW ? 10 : 16);
     }
     // Tiang tengah kaca depan, papan rute, dan garis panel hidung.
-    k.box([0.03, HEAD - SILL + 0.02, 0.03], 0.01, C.navy, [NOSE - 0.02, 0.91, 0], undefined, 1);
+    k.box([0.03, HEAD - SILL + 0.02, 0.03], 0.01, C.navy, [NOSE - 0.02, 0.91, 0], undefined, 0);
     k.box([0.05, 0.1, 0.46], 0.02, C.navy, [NOSE + 0.012, HEAD + 0.035, 0], undefined, 2);
   });
 
   // Dinding belakang dengan lubang lorong.
-  k.extrude(withHoles(roundRect(0.86, 0.46, 0.04), [[0.36, 0.34, 0.04, 0, -0.04]]), 0.05, 0.01, C.sun, { at: [REAR + 0.025, 0.91, 0], rot: [0, Math.PI / 2, 0] });
+  k.extrude(withHoles(roundRect(0.86, 0.46, 0.04), [[0.36, 0.34, 0.04, 0, -0.04]]), 0.05, 0.01, C.sun, { at: [REAR + 0.025, 0.91, 0], rot: [0, Math.PI / 2, 0] }, 2);
 
   // Atap: AC, ventilasi, knalpot, dan rusuk.
   k.box([0.56, 0.1, 0.44], 0.04, C.lilac, [-0.38, HEAD + 0.25, 0]);
-  for (const x of [-0.52, -0.38, -0.24]) k.box([0.06, 0.02, 0.32], 0.01, C.navy, [x, HEAD + 0.3, 0], undefined, 1);
+  for (const x of [-0.52, -0.38, -0.24]) k.box([0.06, 0.02, 0.32], 0.01, C.navy, [x, HEAD + 0.3, 0], undefined, 0);
   k.puck(0.09, 0.07, C.orange, [0.2, HEAD + 0.2, 0], undefined, 14);
   k.puck(0.045, 0.14, C.navy, [-0.76, HEAD + 0.18, 0.2], undefined, 10);
-  for (const x of [0.02, 0.38]) k.box([0.03, 0.03, 0.72], 0.012, C.lilac, [x, HEAD + 0.215, 0], undefined, 1);
+  for (const x of [0.02, 0.38]) k.box([0.03, 0.03, 0.72], 0.012, C.lilac, [x, HEAD + 0.215, 0], undefined, 0);
 
   // Bemper dan alat perangkai.
   k.box([0.12, 0.1, 0.74], 0.04, C.navy, [0.9, 0.3, 0]);
@@ -138,17 +138,17 @@ const body = model((k) => {
 
   // Rangka bawah: balok, kotak gandar, pegas, tangki.
   for (const s of [-1, 1]) {
-    k.box([1.5, 0.06, 0.05], 0.02, C.navy, [0, 0.21, s * 0.22], undefined, 1);
+    k.box([1.5, 0.06, 0.05], 0.02, C.navy, [0, 0.21, s * 0.22], undefined, 0);
     for (const x of [-AXLE, AXLE]) {
       // Pegas dan lengan di kedua sisi roda, bukan di depannya, supaya jari-jari terlihat berputar.
       for (const dx of [-0.245, 0.245]) {
-        k.puck(0.032, 0.13, C.orange, [x + dx, 0.12, s * 0.39], undefined, 8);
-        k.box([0.09, 0.035, 0.1], 0.012, C.navy, [x + dx, 0.115, s * 0.39], undefined, 1);
+        k.puck(0.032, 0.13, C.orange, [x + dx, 0.12, s * 0.39], undefined, 6);
+        k.box([0.09, 0.035, 0.1], 0.012, C.navy, [x + dx, 0.115, s * 0.39], undefined, 0);
       }
     }
   }
   k.box([0.46, 0.16, 0.7], 0.06, C.maroon, [0, 0.17, 0]);
-  for (const x of [-0.13, 0.13]) k.box([0.04, 0.17, 0.72], 0.015, C.navy, [x, 0.17, 0], undefined, 1);
+  for (const x of [-0.13, 0.13]) k.box([0.04, 0.17, 0.72], 0.015, C.navy, [x, 0.17, 0], undefined, 0);
 });
 
 /** Bentuk sederhana yang hanya dipakai untuk bayangan, supaya badan detail tidak digambar dua kali. */
@@ -193,7 +193,7 @@ const axle = model((k) => {
   for (const s of [-1, 1]) {
     k.group({ at: [0, 0, s * GAUGE], rot: [s * Math.PI / 2, 0, 0] }, () => {
       // Flens di sisi dalam, tapak di sisi luar, pelek cekung.
-      k.lathe([[0, -0.05], [0.21, -0.05], [0.22, -0.035], [0.21, -0.02], [WHEEL_R, -0.015], [WHEEL_R, 0.045], [0.175, 0.055], [0.15, 0.05], [0.14, 0.03], [0, 0.03]], C.navy, undefined, undefined, LOW ? 14 : 24);
+      k.lathe([[0, -0.05], [0.21, -0.05], [0.22, -0.035], [0.21, -0.02], [WHEEL_R, -0.015], [WHEEL_R, 0.045], [0.175, 0.055], [0.15, 0.05], [0.14, 0.03], [0, 0.03]], C.navy, undefined, undefined, LOW ? 12 : 18);
       k.puck(0.045, 0.035, C.cream, [0, 0.03, 0], undefined, 10);
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
@@ -217,8 +217,8 @@ const bellows = model((k) => {
 
 /* ---------- Material dan suasana ---------- */
 
-const glass = new MeshStandardMaterial({ color: C.lilac, roughness: 0.12, transparent: true, opacity: 0.32, depthWrite: false, emissive: C.orange, emissiveIntensity: 0 });
-const inside = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: C.orange, emissiveIntensity: 0 });
+const glass = new MeshStandardMaterial({ color: C.lilac, roughness: 0.12, transparent: true, opacity: 0.32, depthWrite: false, emissive: C.sun, emissiveIntensity: 0 });
+const inside = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: "#FFB02E", emissiveIntensity: 0 });
 const shadowOnly = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const lamp = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: C.sun, emissiveIntensity: 0 });
 
@@ -229,9 +229,10 @@ function darkness(p: number) {
   return MathUtils.lerp(DARKNESS[i], DARKNESS[i + 1], p - i);
 }
 function setLights(d: number) {
-  glass.emissiveIntensity = d * 0.5;
-  inside.emissiveIntensity = d * 0.7;
-  lamp.emissiveIntensity = 0.12 + d * 1.8;
+  glass.emissiveIntensity = d * 0.95;
+  glass.opacity = 0.32 + d * 0.3;
+  inside.emissiveIntensity = d * 0.6;
+  lamp.emissiveIntensity = 0.12 + d * 2.4;
 }
 
 /* ---------- Gerak ---------- */
@@ -321,7 +322,7 @@ export function Railbus() {
       <mesh ref={joint} geometry={bellows()} material={clayMaterial} matrixAutoUpdate={false} castShadow receiveShadow />
       <group ref={ground} matrixAutoUpdate={false}>
         <Contact blobs={BLOBS} size={CONTACT} position={[0, -0.115, 0]} />
-        <Beam ref={beam} position={[2.68, -0.1, 0]} />
+        <Beam ref={beam} position={[2.86, -0.1, 0]} />
       </group>
     </group>
   );
@@ -331,12 +332,12 @@ export function Railbus() {
 function Beam({ ref, position }: { ref: React.Ref<Mesh>; position: V3 }) {
   return (
     <mesh ref={ref} position={position} rotation-x={-Math.PI / 2} renderOrder={2} visible={false}>
-      <planeGeometry args={[1.6, 1.2]} />
+      <planeGeometry args={[1.95, 1.4]} />
       <shaderMaterial
         transparent
         depthWrite={false}
         vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-        fragmentShader="varying vec2 vUv; void main(){ float w = 0.18 + vUv.x * 0.32; float side = 1.0 - smoothstep(w * 0.3, w, abs(vUv.y - 0.5)); float a = side * smoothstep(1.0, 0.1, vUv.x) * smoothstep(0.0, 0.06, vUv.x); gl_FragColor = vec4(1.0, 0.8, 0.42, a * 0.6); }"
+        fragmentShader="varying vec2 vUv; void main(){ float w = 0.18 + vUv.x * 0.32; float side = 1.0 - smoothstep(w * 0.3, w, abs(vUv.y - 0.5)); float a = side * smoothstep(1.0, 0.1, vUv.x) * smoothstep(0.0, 0.06, vUv.x); gl_FragColor = vec4(1.0, 0.8, 0.42, a * 0.9); }"
       />
     </mesh>
   );

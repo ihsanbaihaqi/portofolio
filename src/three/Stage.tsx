@@ -81,7 +81,7 @@ const HOURS: Hour[] = [
   { sun: "#FFE9C4", power: 2.7, at: [-8, 8, 8], sky: "#FFFFFF", ground: "#C9D2FF", fill: 0.75, env: 0.5 },
   { sun: "#FFF4E0", power: 2.8, at: [-6, 10, 8], sky: "#FFFFFF", ground: "#BFE3D6", fill: 0.75, env: 0.5 },
   { sun: "#FFFFFF", power: 2.9, at: [-3, 12, 8], sky: "#FFFFFF", ground: "#FFD9C0", fill: 0.75, env: 0.5 },
-  { sun: "#FFE3B8", power: 2.3, at: [2, 10, 8], sky: "#E6E4FF", ground: "#7F7BB8", fill: 0.65, env: 0.42 },
+  { sun: "#DCDCFF", power: 2.2, at: [-4, 10, 8], sky: "#C2C6FF", ground: "#4A4FA8", fill: 0.85, env: 0.34 },
   { sun: "#FFD08A", power: 2.8, at: [6, 8, 8], sky: "#FFF1DC", ground: "#FFB070", fill: 0.75, env: 0.45 },
   { sun: "#FFC2A8", power: 2.2, at: [8, 6, 7], sky: "#F3ECFF", ground: "#B9A8F0", fill: 0.8, env: 0.45 },
   { sun: "#9DB2FF", power: 1.5, at: [7, 9, 6], sky: "#8FA0FF", ground: "#26348A", fill: 0.6, env: 0.22 },

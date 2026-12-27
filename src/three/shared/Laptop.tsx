@@ -73,7 +73,7 @@ export function Laptop({ image, screenBg, screenFg, station, delay = 0, color = 
   useArrival(hinge, station, delay, 0.75, openLid);
   return (
     <group {...props}>
-      <Clay geometry={geo.base} />
+      <Clay geometry={geo.base} castShadow={false} />
       <group ref={hinge} position={[0, 0.2, -1.03]} rotation-x={CLOSED}>
         <Clay geometry={geo.lid} />
         <mesh position={[0, 1.11, 0.048]}>
