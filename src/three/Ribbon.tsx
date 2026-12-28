@@ -1,12 +1,13 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { BufferGeometry, CatmullRomCurve3, DoubleSide, Float32BufferAttribute, type Group, ShaderMaterial, type Texture, Vector3 } from "three";
+import { BufferGeometry, CatmullRomCurve3, DoubleSide, Float32BufferAttribute, type Group, Matrix4, ShaderMaterial, type Texture, Vector3 } from "three";
 import { setFont } from "@/lib/font";
 import { smoothstep, travel } from "@/lib/travel";
 import { SPACING } from "./layout";
 import { LOW } from "./shared/device";
 import { useCanvasTexture } from "./shared/screen";
-import { TONE_GLSL, toneUniforms } from "./shared/surface";
+import { solid } from "./shared/kit";
+import { Solid, TONE_GLSL, toneUniforms } from "./shared/surface";
 
 const WORDS = ["Laravel", "Flutter", "Unity", "MySQL", "Figma"];
 const WIDTH = 0.66;
@@ -38,9 +39,12 @@ const PATHS: P[][] = [
   [[-7, 0.9, -2], [-4, 1.3, -3], [0, 1.7, -3.4], [4, 2.1, -3.2], [6.4, 3.2, -2.4], [8, 2.2, -1.4]],
   // Skripsi: rendah di belakang laptop dan pangkal pohon, lalu naik di kanan.
   [[-7.4, 2.3, -2.6], [-4.4, 1.5, -3.4], [-1, 0.8, -3.4], [2.6, 0.6, -3], [5.2, 1.3, -2.6], [7.6, 2.6, -1.4]],
-  [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [4, 3.6, -2.6], [7, 1.4, -1]],
-  [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [4, 3.6, -2.6], [7, 1.4, -1]],
-  [[-7, 1.2, -1], [-4, 3.4, -2.8], [0, 4.6, -3.4, 0.15], [2.4, 4.3, -3], [3.9, 3.3, -1.6]],
+  // Pilah Yuk!: lewat di belakang robot dan mesin arcade.
+  [[-7, 2, -2.4], [-4, 0.9, -3.6], [0, 0.6, -4], [4, 1.2, -4], [7.4, 2.5, -2.4]],
+  // Proyek lain: tinggi di kiri, turun di belakang badan robot, naik lagi di kanan.
+  [[-7, 5.6, -2.6], [-4, 5, -4], [0, 3.4, -4.4], [4, 3.2, -4], [7.4, 4.4, -2.4]],
+  // Kontak: melengkung di atas laptop, lalu berakhir di telapak tangan robot.
+  [[-7, 1.6, -2.4], [-5.2, 3.7, -2.8], [-3.2, 5, -2.4], [-1.5, 4.55, -1.2], [-0.5, 3.6, 0.1], [0.55, 3.3, 0.9]],
 ];
 
 /**
@@ -53,7 +57,7 @@ function wordsAt(x: number) {
 }
 
 /** Pita utuh, dipotong per stasiun supaya yang jauh tidak ikut digambar. */
-function buildRibbon(): BufferGeometry[] {
+function buildRibbon() {
   const points: Vector3[] = [];
   const banks: number[] = [];
   PATHS.forEach((path, s) => {
@@ -86,13 +90,15 @@ function buildRibbon(): BufferGeometry[] {
     up.set(0, 1, 0).addScaledVector(along, -along.y).normalize().applyAxisAngle(along, bank);
     face.crossVectors(along, up);
     const s = t * length;
-    // Kedua ujungnya meruncing.
-    const taper = smoothstep(0, 0.6, s) * smoothstep(0, 2.4, length - s);
+    // Pangkalnya meruncing. Ujungnya utuh karena dijepit logam (lihat tip).
+    const taper = smoothstep(0, 0.6, s);
     rows.push({ at: at.clone(), up: up.clone(), face: face.clone(), u: s, half: (WIDTH / 2) * taper, station: Math.round(at.x / SPACING) });
   }
 
   const across = LOW ? 2 : 4;
-  return PATHS.map((_, station) => {
+  const end = rows[rows.length - 1];
+  const tip = new Matrix4().makeBasis(new Vector3().crossVectors(end.up, end.face).normalize(), end.up, end.face).setPosition(end.at);
+  const pieces = PATHS.map((_, station) => {
     const first = rows.findIndex((r) => r.station >= station);
     const last = Math.min(rows.length - 1, rows.length - [...rows].reverse().findIndex((r) => r.station <= station));
     const pos: number[] = [];
@@ -129,7 +135,17 @@ function buildRibbon(): BufferGeometry[] {
     g.setIndex(idx);
     return g;
   });
+  return { pieces, tip };
 }
+
+/** Penutup logam di ujung pita, supaya pitanya terlihat selesai. Pita datang dari -x. */
+const clasp = solid((k) => {
+  k.box([0.2, WIDTH + 0.2, 0.17], 0.07, "shell", [0.03, 0, 0], undefined, 3);
+  k.box([0.05, WIDTH + 0.215, 0.185], 0.02, "copper", [-0.05, 0, 0], undefined, 2);
+  k.box([0.03, WIDTH * 0.62, 0.02], 0.008, "ledOrange", [0.05, 0, 0.088], undefined, 1);
+  k.box([0.03, WIDTH * 0.62, 0.02], 0.008, "ledOrange", [0.05, 0, -0.088], undefined, 1);
+  for (const s of [-1, 1]) k.ball(0.05, "copper", [0.03, s * (WIDTH / 2 + 0.11), 0]);
+});
 
 const flow = { value: 0 };
 const setFlow = (t: number) => {
@@ -216,17 +232,19 @@ function drawWords(ctx: CanvasRenderingContext2D, w: number, h: number) {
 /** Pita data oranye yang menyambungkan semua stasiun. */
 export function Ribbon() {
   const texture = useCanvasTexture(TEX[0], TEX[1], "#000000", drawWords);
-  const { pieces, material } = useMemo(() => ({ pieces: buildRibbon(), material: ribbonMaterial(texture) }), [texture]);
+  const { pieces, tip } = useMemo(() => buildRibbon(), []);
+  const material = useMemo(() => ribbonMaterial(texture), [texture]);
   const group = useRef<Group>(null);
   useFrame((_, dt) => {
     if (!travel.reduced) setFlow(flow.value + Math.min(dt, 0.05));
     group.current?.children.forEach((c, i) => {
-      c.visible = Math.abs(travel.current - i) < 1.05;
+      c.visible = Math.abs(travel.current - Math.min(i, PATHS.length - 1)) < 1.05;
     });
   });
   return (
     <group ref={group}>
       {pieces.map((g, i) => <mesh key={i} geometry={g} material={material} castShadow={!LOW} />)}
+      <Solid geometry={clasp()} matrix={tip} matrixAutoUpdate={false} />
     </group>
   );
 }

@@ -10,18 +10,20 @@ import { updateTone } from "./shared/surface";
 const FOV = 26;
 /** Ruang yang harus selalu muat di area diorama. */
 const FIT = { width: 11.4, height: 8.9 };
-/** Di laptop, kartu game Pilah Yuk! memakai ruang di bawah, jadi objeknya dibingkai di atas ruang itu (px). */
-const CARD = { station: 4, space: 100 };
 
 /** Sudut kamera tiap stasiun: arah, ketinggian, titik pandang, dan pengali jarak. */
-type View = { azimuth: number; elevation: number; look: number; zoom: number; /** Geser titik pandang ke kanan. */ x: number };
-const TABLE: View = { azimuth: -0.16, elevation: 0.2, look: 2.35, zoom: 1.02, x: 0.35 };
+type View = { azimuth: number; elevation: number; look: number; zoom: number; /** Geser titik pandang ke kanan. */ x: number;
+  /** Di laptop: ruang di bawah untuk kartu (px, termasuk navigasi) dan tinggi objek yang harus muat di atasnya. */
+  below?: { space: number; height: number };
+};
 const VIEWS: View[] = [
   { azimuth: 0, elevation: 0.1, look: 3.55, zoom: 1, x: 0.2 },
   { azimuth: -0.1, elevation: 0.2, look: 1.85, zoom: 1.15, x: 0.16 },
   { azimuth: 0.1, elevation: 0.15, look: 2.95, zoom: 1.1, x: -0.05 },
   { azimuth: -0.06, elevation: 0.07, look: 2.95, zoom: 1.05, x: 0.25 },
-  TABLE, TABLE, TABLE,
+  { azimuth: -0.2, elevation: 0.22, look: 3.1, zoom: 1.05, x: 0.12, below: { space: 290, height: 6.3 } },
+  { azimuth: 0, elevation: 0.09, look: 3.45, zoom: 1, x: 0, below: { space: 210, height: 6.8 } },
+  { azimuth: 0.2, elevation: 0.1, look: 3.1, zoom: 1.04, x: 0.2 },
 ];
 
 /** Kamera jarak dekat untuk scripts/close.mjs, hanya di mode development. */
@@ -44,17 +46,23 @@ function frameCamera(camera: PerspectiveCamera, W: number, H: number) {
   const bottom = H;
 
   const unitsPerPx = Math.max(FIT.width / (right - left), FIT.height / (bottom - top));
-  const withCard = wide ? Math.max(unitsPerPx, FIT.height / (bottom - top - CARD.space)) : unitsPerPx;
+  // Stasiun dengan kartu di bawah: objeknya mengecil seperlunya dan naik ke tengah ruang yang tersisa.
+  const extra = VIEWS.map(({ zoom, below }) => {
+    if (!wide || !below) return { shrink: 1, lift: 0 };
+    const units = unitsPerPx * zoom;
+    const shrink = Math.max(1, below.height / (bottom - top - below.space) / units);
+    return { shrink, lift: (below.space / 2) * units * shrink };
+  });
   const distance = (H * unitsPerPx) / (2 * Math.tan(MathUtils.degToRad(FOV / 2)));
   camera.fov = FOV;
   camera.near = 1;
   camera.far = distance + 60;
   camera.setViewOffset(W, H, W / 2 - (left + right) / 2, H / 2 - (top + bottom) / 2, W, H);
-  return { distance, zoom: withCard / unitsPerPx - 1, lift: wide ? (CARD.space / 2) * withCard : 0 };
+  return { distance, extra };
 }
 
 export function CameraRig() {
-  const framed = useRef({ size: "", distance: 30, zoom: 0, lift: 0 });
+  const framed = useRef({ size: "", distance: 30, extra: VIEWS.map(() => ({ shrink: 1, lift: 0 })) });
   const target = useRef(new Vector3());
 
   useFrame(({ camera, size, gl }) => {
@@ -77,13 +85,12 @@ export function CameraRig() {
     const p = travel.current;
     const i = Math.min(Math.floor(p), LAST_STATION - 1);
     const t = smoothstep(0, 1, p - i);
-    const mix = (key: keyof View) => MathUtils.lerp(VIEWS[i][key], VIEWS[i + 1][key], t);
+    const mix = (key: Exclude<keyof View, "below">) => MathUtils.lerp(VIEWS[i][key], VIEWS[i + 1][key], t);
     const between = smoothstep(0, 0.5, Math.abs(p - Math.round(p)));
-    const card = smoothstep(1, 0, Math.abs(p - CARD.station));
-    const { distance, zoom, lift } = framed.current;
-    const d = distance * mix("zoom") * (1 + between * 0.05 + card * zoom);
+    const { distance, extra } = framed.current;
+    const d = distance * mix("zoom") * MathUtils.lerp(extra[i].shrink, extra[i + 1].shrink, t) * (1 + between * 0.05);
     const [azimuth, elevation] = [mix("azimuth"), mix("elevation")];
-    const at = target.current.set(p * SPACING + mix("x"), mix("look") - card * lift, 0);
+    const at = target.current.set(p * SPACING + mix("x"), mix("look") - MathUtils.lerp(extra[i].lift, extra[i + 1].lift, t), 0);
     camera.position.set(
       at.x + Math.sin(azimuth) * Math.cos(elevation) * d,
       at.y + Math.sin(elevation) * d,

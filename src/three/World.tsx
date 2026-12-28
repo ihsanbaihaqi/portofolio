@@ -8,8 +8,10 @@ import { travel } from "@/lib/travel";
 import { Callouts } from "./Callouts";
 import { Gamelab } from "./dioramas/Gamelab";
 import { BukuKia, Klinik } from "./dioramas/Klinik";
+import { Kontak } from "./dioramas/Kontak";
 import { Pembuka } from "./dioramas/Pembuka";
-import { Sementara } from "./dioramas/Sementara";
+import { Pilah } from "./dioramas/Pilah";
+import { ProyekLain } from "./dioramas/ProyekLain";
 import { Skripsi } from "./dioramas/Skripsi";
 import { SPACING } from "./layout";
 import { Ribbon } from "./Ribbon";
@@ -25,9 +27,9 @@ const DIORAMAS: Record<StationId, ComponentType<{ station: number }>> = {
   "klinik-mediva": Klinik,
   gamelab: Gamelab,
   skripsi: Skripsi,
-  "pilah-yuk": Sementara,
-  "proyek-lain": Sementara,
-  kontak: Sementara,
+  "pilah-yuk": Pilah,
+  "proyek-lain": ProyekLain,
+  kontak: Kontak,
 };
 
 const PRELOAD = "stasiun";

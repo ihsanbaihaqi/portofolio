@@ -69,9 +69,9 @@ export function StationPanel({ station, onStart }: Props) {
             <Heading id={titleId} className="text-title mt-2 lg:mt-4"><Title text={station.title} accent={station.accent} /></Heading>
             {station.id === "pilah-yuk" && <SortGame />}
             <p className="text-subtitle mt-2 lg:mt-6">{station.subtitle}</p>
-            {/* Di HP dan layar laptop yang pendek, tombol langsung setelah subjudul supaya terlihat tanpa menggulir. */}
+            {/* Di HP dan layar laptop yang pendek, tombol langsung setelah subjudul supaya terlihat tanpa menggulir. Di Kontak selalu begitu. */}
             {hasActions && (
-              <div className="mt-3 flex flex-wrap gap-3 lg:order-last lg:mt-8 [@media(max-height:760px)]:order-none [@media(max-height:760px)]:mt-4">
+              <div className={`mt-3 flex flex-wrap gap-3 lg:mt-8 [@media(max-height:760px)]:order-none [@media(max-height:760px)]:mt-4 ${station.id === "kontak" ? "" : "lg:order-last"}`}>
                 <Actions station={station} onStart={onStart} />
               </div>
             )}

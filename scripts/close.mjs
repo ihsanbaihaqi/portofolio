@@ -26,6 +26,13 @@ const shots = [
   ["skripsi-simpul", "skripsi", { at: [3 * S - 0.8, 2.9, -0.6], distance: 6.5, azimuth: -0.2, elevation: 0.12 }],
   ["skripsi-daun", "skripsi", { at: [3 * S - 1.4, 5.2, -0.8], distance: 6.5, azimuth: 0.1, elevation: 0.05 }],
   ["skripsi-robot", "skripsi", { at: [3 * S + 3.2, 2.5, 1.1], distance: 8.5, azimuth: -0.06, elevation: 0.08 }],
+  ["pilah-arcade", "pilah-yuk", { at: [4 * S + 2.6, 3.4, -0.6], distance: 14, azimuth: -0.3, elevation: 0.12 }],
+  ["pilah-tempat-sampah", "pilah-yuk", { at: [4 * S - 1.3, 1.2, 1.3], distance: 11, azimuth: -0.15, elevation: 0.3 }],
+  ["pilah-robot", "pilah-yuk", { at: [4 * S - 2.5, 4, 0], distance: 10, azimuth: -0.2, elevation: 0.15 }],
+  ["proyek-lain-perangkat", "proyek-lain", { at: [5 * S, 3.2, 0.6], distance: 19, azimuth: 0, elevation: 0.09 }],
+  ["proyek-lain-robot", "proyek-lain", { at: [5 * S, 4.3, 0], distance: 11, azimuth: 0.15, elevation: 0.05 }],
+  ["kontak-robot", "kontak", { at: [6 * S + 2.4, 3, 0.4], distance: 12, azimuth: 0.2, elevation: 0.1 }],
+  ["kontak-ujung-pita", "kontak", { at: [6 * S + 0.4, 3, 0.8], distance: 7, azimuth: 0.2, elevation: 0.1 }],
 ];
 const only = process.argv[4]?.split(",");
 const browser = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });

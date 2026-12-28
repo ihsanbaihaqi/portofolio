@@ -264,6 +264,21 @@ body {
   line-height: 1.35;
 }
 
+/* Di layar lebar yang pendek objeknya mengecil, jadi kartunya pindah ke ruang kosong di kanan mesin arcade. */
+@media (min-width: 1024px) and (min-aspect-ratio: 17/10) {
+  [data-cards="pilah-yuk"] .fact-card {
+    inset: 1% 6% auto auto !important;
+  }
+}
+
+/* Tiga kartu berjajar harus muat di layar 1024px. */
+@media (max-width: 1279px) {
+  [data-cards="proyek-lain"] .fact-card {
+    max-width: 176px;
+    padding: 10px 12px;
+  }
+}
+
 .fact-card dt {
   font-size: 14px;
   color: var(--panel-accent);

@@ -37,7 +37,11 @@ const MATS = {
   steel: same("#A9B4C6", { rough: 0.3, metal: 1 }),
   orange: same("#F0460C", { rough: 0.5, coat: 0.4 }),
   ice: same("#BBD9FF", { rough: 0.45, coat: 0.5 }),
+  leaf: same("#2E9A5E", { rough: 0.45, coat: 0.5 }),
+  yellow: same("#F5B21E", { rough: 0.45, coat: 0.5 }),
+  brown: same("#8A431C", { rough: 0.6, coat: 0.2 }),
   ledOrange: same("#FF4A10", { rough: 0.6, glow: 1 }),
+  ledLeaf: same("#35C97A", { rough: 0.6, glow: 0.9 }),
   ledIce: same("#9CC9FF", { rough: 0.6, glow: 0.95 }),
   /** Alur kaca gelap yang bisa menyala, dipakai litMaterial(). */
   groove: same("#1B2230", { rough: 0.2, coat: 1 }),

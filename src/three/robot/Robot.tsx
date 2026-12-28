@@ -1,7 +1,8 @@
 import { type ThreeElements, useFrame } from "@react-three/fiber";
 import { type ReactNode, useMemo, useRef } from "react";
 import { AdditiveBlending, type Group, MathUtils, type Mesh, MeshBasicMaterial, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from "three";
-import { LAST_STATION } from "@/data/portfolio";
+import { LAST_STATION, stations } from "@/data/portfolio";
+import { getGame, JUMP_MS } from "@/lib/game";
 import { clamp, smoothstep, travel } from "@/lib/travel";
 import { SPACING } from "../layout";
 import { LOW } from "../shared/device";
@@ -139,6 +140,17 @@ const shadowBall = new SphereGeometry(1, 16, 10);
 const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const Shadow = (props: Omit<ThreeElements["mesh"], "args">) => (LOW ? null : <mesh castShadow geometry={shadowBall} material={unseen} {...props} />);
 
+const GAME = stations.findIndex((s) => s.id === "pilah-yuk");
+/** Reaksi pada jawaban game: mengangguk saat benar, menggeleng pelan saat salah. */
+function reaction() {
+  const { motion } = getGame();
+  const t = (performance.now() - motion.at) / JUMP_MS;
+  const none = { nod: 0, shake: 0, joy: 0 };
+  if (travel.reduced || motion.kind === "enter" || Math.abs(travel.current - GAME) > 0.3 || t > 1.5) return none;
+  if (motion.kind === "right") return { ...none, nod: Math.sin(clamp(t, 0, 1) * Math.PI * 2) ** 2 * 0.3, joy: smoothstep(0.05, 0.2, t) * smoothstep(1, 0.8, t) };
+  return { ...none, shake: Math.sin(clamp(t / 1.5, 0, 1) * Math.PI * 4) * 0.34 * smoothstep(1.5, 1, t) };
+}
+
 const INTRO = 1.15;
 const settle = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 const projected = new Vector3();
@@ -189,7 +201,8 @@ export function Robot({ held }: { held?: { station: number; node: ReactNode } })
     const land = settle(clamp(t * 1.25, 0, 1));
     const reach = settle(clamp((t - 0.2) / 0.8, 0, 1));
     head.current.position.y = HEAD_Y + (1 - land) * 1.4 + Math.sin(s.time * 1.25 - 0.5) * 0.02;
-    head.current.rotation.set(-s.pitch, s.yaw, Math.sin(s.time * 0.7) * 0.025 - s.yaw * 0.12);
+    const { nod, shake, joy } = reaction();
+    head.current.rotation.set(-s.pitch + nod, s.yaw + shake, Math.sin(s.time * 0.7) * 0.025 - s.yaw * 0.12);
     body.current.rotation.set(0, pose.yaw + s.yaw * 0.2, 0);
     g.rotation.z = -speed * 0.09;
 
@@ -210,7 +223,7 @@ export function Robot({ held }: { held?: { station: number; node: ReactNode } })
       prop.current.position.y = Math.sin(s.time * 1.25 + 1.5) * 0.05;
     }
 
-    setFace(s.ex, s.ey, still ? 1 : blink(s.time), smoothstep(0.55, 1, t));
+    setFace(s.ex, s.ey, still ? 1 : blink(s.time) * (1 - joy * 0.62), smoothstep(0.55, 1, t));
 
     floor.current.position.set(pose.at[0], FLOOR, pose.at[2]);
     floor.current.scale.setScalar(scale * (1 - bob * 0.6));

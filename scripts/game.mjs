@@ -21,11 +21,9 @@ const BINS = ["Organik", "Anorganik", "B3"];
 const wrongFor = (name) => BINS.find((b) => b !== ANSWER[name]);
 /** Posisi tempat sampah 3D di layar, dalam piksel. Ubah kalau letaknya atau kameranya berubah. */
 const SPOT = {
-  desktop: { Organik: [784, 445], Anorganik: [914, 430], B3: [1042, 416] },
-  phone: { Organik: [72, 210], Anorganik: [132, 202], B3: [188, 195] },
+  desktop: { Organik: [784, 456], Anorganik: [936, 456], B3: [1082, 456] },
+  phone: { Organik: [74, 272], Anorganik: [141, 268], B3: [208, 264] },
 };
-/** Tempat sampah 3D dibangun lagi di tahap C. Sampai saat itu ujinya dilewati dan game dimainkan lewat tombol. */
-const BINS_3D = false;
 const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 
 const open = async (options = {}) => {
@@ -123,7 +121,6 @@ const tests = {
     expect("tetap di stasiun game", await station(page), 4);
   },
   async tempatSampah3D() {
-    if (!BINS_3D) return console.log("LEWAT tempat sampah 3D, menunggu tahap C");
     const page = await open();
     await playRight(page, (bin) => page.mouse.click(...SPOT.desktop[bin]));
     expect("selesai lewat tempat sampah 3D", await page.getByText("Selesai, 6 dari 6 benar").count(), 1);
@@ -135,6 +132,19 @@ const tests = {
     await page.mouse.up();
     await page.waitForTimeout(200);
     expect("geser mouse bukan pilihan", await page.locator("[data-game] strong").count(), 0);
+  },
+  // Robot mengangguk saat benar dan menggeleng saat salah. Dibandingkan dengan gerak diamnya.
+  async reaksiRobot() {
+    const page = await open();
+    const item = await name(page);
+    for (const [bin, file] of [[wrongFor(item), "robot-menggeleng"], [ANSWER[item], "robot-mengangguk"]]) {
+      await button(page, bin).click();
+      for (let i = 1; i <= 3; i++) {
+        await page.waitForTimeout(150);
+        await page.screenshot({ path: `${out}/${file}-${i}.png`, clip: { x: 620, y: 60, width: 800, height: 520 } });
+      }
+      await page.waitForTimeout(1200);
+    }
   },
   async sentuhDanSwipe() {
     const page = await open(PHONE);
@@ -161,7 +171,7 @@ const tests = {
     expect("geser dari tombol tidak dihitung", await page.locator("[data-game] strong").count(), 0);
     expect("sampah masih sama", await name(page), item);
     await page.locator("#pilah-yuk [data-panel-body]").evaluate((e) => { e.scrollTop = 0; });
-    await playRight(page, (bin) => (BINS_3D ? page.touchscreen.tap(...SPOT.phone[bin]) : button(page, bin).tap()));
+    await playRight(page, (bin) => page.touchscreen.tap(...SPOT.phone[bin]));
     expect("selesai dengan ketukan di HP", await page.getByText("Selesai, 6 dari 6 benar").count(), 1);
     expect("360x740: Main lagi terlihat", (await box(page.getByRole("button", { name: "Main lagi" }))) <= nav, true);
     await page.evaluate(() => { location.hash = "#kontak"; });
@@ -179,7 +189,7 @@ const tests = {
     await page.waitForTimeout(60);
     const mid = await page.screenshot({ clip });
     await page.waitForTimeout(100);
-    expect("reduced motion: langsung pindah tanpa lompatan", (!BINS_3D || !mid.equals(a)) && mid.equals(await page.screenshot({ clip })), true);
+    expect("reduced motion: langsung pindah tanpa lompatan", !mid.equals(a) && mid.equals(await page.screenshot({ clip })), true);
     await next(page, item);
     const before = await page.screenshot({ clip });
     await button(page, wrongFor(await name(page))).click();

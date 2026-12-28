@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace, TextureLoader, type Texture } from "three";
-import { imageSize, type ProjectImage } from "@/data/portfolio";
+import { imageSize, type ProjectImage, type Tone } from "@/data/portfolio";
 import { fontReady, setFont } from "@/lib/font";
 import { LOW } from "./kit";
+
+/** Layar terang di panel gelap, layar gelap di panel terang. */
+export const SCREEN: Record<Tone, [bg: string, fg: string]> = { light: ["#0B1020", "#F5F7FB"], dark: ["#F4F6FA", "#0B1020"] };
 
 const isDev = process.env.NODE_ENV === "development";
 

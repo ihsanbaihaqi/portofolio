@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, Euler, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry,
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, Euler, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry,
   Matrix4, Path, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { LOW } from "./device";
@@ -8,21 +8,6 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export { LOW };
-
-/** Palet objek 3D: warna panel, ditambah krem, kuning, dan hijau daun. */
-export const C = {
-  blue: "#1E3BFF",
-  green: "#00564F",
-  leaf: "#1F8A6D",
-  maroon: "#7A1F2B",
-  navy: "#15182B",
-  orange: "#FF8A1F",
-  lilac: "#D9CCFF",
-  night: "#0E1B52",
-  cream: "#FFF1DC",
-  sun: "#FFC93C",
-  white: "#FFFFFF",
-} as const;
 
 export type V3 = [number, number, number];
 type V2 = [number, number];
@@ -54,23 +39,18 @@ const round = LOW ? 12 : 20;
 export const roundness = (radius: number) => Math.round(Math.min(LOW ? 72 : 144, Math.max(LOW ? 14 : 20, radius * (LOW ? 44 : 90))));
 
 /**
- * Mengumpulkan bentuk clay lalu menggabungkannya menjadi satu geometri dengan warna per-vertex.
- * Satu kit = satu draw call, berapa pun jumlah bagiannya.
+ * Mengumpulkan bentuk lalu menggabungkannya menjadi satu geometri. Material tiap bagian disimpan
+ * sebagai atribut "mat" (nama dari surface.tsx). Satu kit = satu draw call, berapa pun jumlah bagiannya.
  */
 export class Kit {
   private parts: BufferGeometry[] = [];
   private stack: Matrix4[] = [new Matrix4()];
-  /** Pencerah warna untuk bagian dalam ruangan yang tidak terkena matahari. */
-  glow = 1;
   /** Kalau diisi, tiap titik mendapat atribut "tag" untuk dibaca shader. */
   tagger: ((v: Vector3) => number) | null = null;
   private bend: ((v: Vector3) => void) | null = null;
   private relight = false;
 
-  /** solid: warna diganti nama material dari surface.ts, disimpan sebagai atribut "mat". */
-  constructor(private solid = false) {}
-
-  add(geometry: BufferGeometry, color: string, place: Place = {}) {
+  add(geometry: BufferGeometry, mat: string, place: Place = {}) {
     let g = flat(geometry).clone().applyMatrix4(matrix(place));
     let p = g.attributes.position;
     if (this.bend) {
@@ -85,16 +65,7 @@ export class Kit {
       }
     }
     g.applyMatrix4(this.stack[this.stack.length - 1]);
-    if (this.solid) {
-      g.setAttribute("mat", new Float32BufferAttribute(new Float32Array(p.count).fill(matIndex(color)), 1));
-      this.tag(g);
-      this.parts.push(g);
-      return this;
-    }
-    const { r, g: gr, b } = new Color(color);
-    const colors = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) colors.set([r * this.glow, gr * this.glow, b * this.glow], i * 3);
-    g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    g.setAttribute("mat", new Float32BufferAttribute(new Float32Array(p.count).fill(matIndex(mat)), 1));
     this.tag(g);
     this.parts.push(g);
     return this;
@@ -127,61 +98,60 @@ export class Kit {
   }
 
   /** Kehalusan sudut: 0 kotak biasa, 1 detail kecil, 2 benda sedang, 3 benda besar. */
-  box([w, h, d]: V3, r: number, color: string, at?: V3, rot?: V3, seg = 2) {
+  box([w, h, d]: V3, r: number, mat: string, at?: V3, rot?: V3, seg = 2) {
     const n = LOW ? Number(seg > 1) : [0, 1, 1, 2][seg];
     const g = cached(`b${w}|${h}|${d}|${r}|${n}`, () =>
       n === 0 ? new BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2, h / 2, d / 2)),
     );
-    return this.add(g, color, { at, rot });
+    return this.add(g, mat, { at, rot });
   }
 
-  lathe(points: V2[], color: string, at?: V3, rot?: V3, seg = round) {
-    const n = LOW && !this.solid ? Math.min(seg, round) : seg;
+  lathe(points: V2[], mat: string, at?: V3, rot?: V3, seg = round) {
     return this.add(
-      cached(`l${n}|${points.join()}`, () => toCreasedNormals(new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), n), 0.9)),
-      color, { at, rot });
+      cached(`l${seg}|${points.join()}`, () => toCreasedNormals(new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), seg), 0.9)),
+      mat, { at, rot });
   }
 
   /** Silinder dengan tepi tumpul, berdiri dari y = 0. */
-  puck(radius: number, h: number, color: string, at?: V3, rot?: V3, seg = round) {
+  puck(radius: number, h: number, mat: string, at?: V3, rot?: V3, seg = round) {
     const b = Math.min(radius, h) * 0.28;
-    return this.lathe([[0, 0], [radius - b, 0], [radius - b * 0.3, b * 0.3], [radius, b], [radius, h - b], [radius - b * 0.3, h - b * 0.3], [radius - b, h], [0, h]], color, at, rot, seg);
+    return this.lathe([[0, 0], [radius - b, 0], [radius - b * 0.3, b * 0.3], [radius, b], [radius, h - b], [radius - b * 0.3, h - b * 0.3], [radius - b, h], [0, h]], mat, at, rot, seg);
   }
 
-  ball(size: number | V3, color: string, at?: V3, rot?: V3) {
+  ball(size: number | V3, mat: string, at?: V3, rot?: V3) {
     // Benda kecil cukup kasar, yang besar harus bulat mulus.
-    const big = this.solid && !LOW && Math.max(...[size].flat()) > 0.09;
+    const big = !LOW && Math.max(...[size].flat()) > 0.09;
     const g = cached(`ball${big}`, () => new SphereGeometry(1, big ? 24 : LOW ? 8 : 12, big ? 14 : LOW ? 5 : 8));
-    return this.add(g, color, { at, rot, s: size });
+    return this.add(g, mat, { at, rot, s: size });
   }
 
-  tube(points: V3[], radius: number, color: string, place: Place = {}, seg = 20) {
+  tube(points: V3[], radius: number, mat: string, place: Place = {}, seg = 20) {
     const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
-    this.add(new TubeGeometry(curve, Math.ceil(seg * (LOW ? 0.4 : 0.7)), radius, LOW ? 4 : 6), color, place);
+    this.add(new TubeGeometry(curve, Math.ceil(seg * (LOW ? 0.4 : 0.7)), radius, LOW ? 4 : 6), mat, place);
     for (const p of [points[0], points[points.length - 1]]) {
       const end = new Vector3(...p).applyMatrix4(matrix(place));
-      this.ball(radius, color, [end.x, end.y, end.z]);
+      this.ball(radius, mat, [end.x, end.y, end.z]);
     }
     return this;
   }
 
-  ring(radius: number, thick: number, color: string, place: Place = {}, arc = Math.PI * 2) {
-    return this.add(new TorusGeometry(radius, thick, LOW ? 4 : 6, this.solid ? roundness(radius) : LOW ? 10 : 18, arc), color, place);
+  ring(radius: number, thick: number, mat: string, place: Place = {}, arc = Math.PI * 2) {
+    return this.add(new TorusGeometry(radius, thick, LOW ? 4 : 6, roundness(radius), arc), mat, place);
   }
 
   /** Bentuk 2D yang ditebalkan dengan bevel, berpusat di z = 0. */
-  extrude(shape: Shape, depth: number, bevel: number, color: string, place: Place = {}, curve = 6) {
+  extrude(shape: Shape, depth: number, bevel: number, mat: string, place: Place = {}, curve = 6) {
     const g = new ExtrudeGeometry(shape, {
       depth: Math.max(depth - bevel * 2, 0.001),
       bevelThickness: bevel,
       bevelSize: bevel,
       bevelOffset: -bevel,
       bevelSegments: LOW || bevel < 0.03 ? 1 : 2,
-      curveSegments: LOW ? Math.min(curve, this.solid ? 6 : 3) : curve,
+      curveSegments: LOW ? Math.min(curve, 6) : curve,
       bevelEnabled: bevel > 0,
     });
     g.translate(0, 0, -(depth - bevel * 2) / 2);
-    return this.add(toCreasedNormals(g, 0.75), color, place);
+    return this.add(toCreasedNormals(g, 0.75), mat, place);
   }
 
   build() {
@@ -192,21 +162,18 @@ export class Kit {
   }
 }
 
-/** Geometri dibuat sekali saat pertama dipakai, lalu dipakai bersama. */
-export function model(make: (k: Kit) => void, isSolid = false): () => BufferGeometry {
+/** Geometri dibuat sekali saat pertama dipakai, lalu dipakai bersama. Tampilkan dengan <Solid>. */
+export function solid(make: (k: Kit) => void): () => BufferGeometry {
   let g: BufferGeometry | null = null;
   return () => {
     if (!g) {
-      const k = new Kit(isSolid);
+      const k = new Kit();
       make(k);
       g = k.build();
     }
     return g;
   };
 }
-
-/** Sama dengan model(), untuk objek bergaya baru yang memakai <Solid>. */
-export const solid = (make: (k: Kit) => void) => model(make, true);
 
 function trace<T extends Path>(p: T, w: number, h: number, r: number, cx = 0, cy = 0): T {
   const x = cx - w / 2;
@@ -258,5 +225,14 @@ export function plusShape(size: number, t: number) {
     i ? s.lineTo(x, y) : s.moveTo(x, y),
   );
   s.closePath();
+  return s;
+}
+
+/** Daun runcing di kedua ujung, berpusat di titik nol. */
+export function leafShape(size: number) {
+  const s = new Shape();
+  s.moveTo(0, -size * 0.8);
+  s.bezierCurveTo(size * 0.8, -size * 0.35, size * 0.62, size * 0.6, 0, size);
+  s.bezierCurveTo(-size * 0.62, size * 0.6, -size * 0.8, -size * 0.35, 0, -size * 0.8);
   return s;
 }

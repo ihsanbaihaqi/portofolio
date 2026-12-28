@@ -1,9 +1,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import { CatmullRomCurve3, type Mesh, ShaderMaterial, Shape, TubeGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, type Mesh, ShaderMaterial, TubeGeometry, Vector3 } from "three";
 import { stations } from "@/data/portfolio";
 import { smoothstep, travel } from "@/lib/travel";
-import { type Kit, LOW, roundness, roundRect, solid, type V3 } from "../shared/kit";
+import { type Kit, leafShape, LOW, roundness, roundRect, solid, type V3 } from "../shared/kit";
 import { Notebook } from "../shared/Notebook";
 import { platform } from "../shared/platform";
 import { Pop } from "../shared/Pop";
@@ -32,14 +32,6 @@ const parentOf = (i: number) => (i - 1) >> 1;
 const NODE_SIZE = [0.44, 0.35, 0.265];
 /** Tebal cabang di pangkal dan di ujung, menurut tingkat simpul yang dituju. */
 const THICK: [number, number][] = [[0, 0], [0.23, 0.15], [0.15, 0.1], [0.095, 0.055]];
-
-function leafShape(size: number) {
-  const s = new Shape();
-  s.moveTo(0, -size * 0.8);
-  s.bezierCurveTo(size * 0.8, -size * 0.35, size * 0.62, size * 0.6, 0, size);
-  s.bezierCurveTo(-size * 0.62, size * 0.6, -size * 0.8, -size * 0.35, 0, -size * 0.8);
-  return s;
-}
 
 /** Pipa melengkung yang makin tipis ke ujung. */
 function tapered(points: V3[], from: number, to: number, seg: number, sides: number) {

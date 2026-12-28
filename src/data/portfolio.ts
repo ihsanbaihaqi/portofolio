@@ -248,7 +248,7 @@ export const stations: Station[] = [
     detail: emptyDetail(),
     tone: "light",
     accent: "sambil main",
-    cards: [],
+    cards: [{ label: "Teknologi", value: "Unity, C#" }],
   },
   {
     id: "proyek-lain",
@@ -300,7 +300,12 @@ export const stations: Station[] = [
     detail: null,
     tone: "dark",
     accent: "web organisasi",
-    cards: [],
+    cards: [
+      { label: "Pengingat Tugas", value: "Aplikasi mobile dengan Flutter dan SQLite" },
+      { label: "EcoTrack", value: "UI/UX untuk Codefest 002, saya memimpin tim tiga orang" },
+      { label: "Web IMM Solo", value: "Situs PC IMM Kota Surakarta, saya kerjakan bersama seorang senior" },
+    ],
+    textInCards: true,
   },
   {
     id: "kontak",

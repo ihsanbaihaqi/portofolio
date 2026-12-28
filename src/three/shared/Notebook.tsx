@@ -4,7 +4,7 @@ import type { Group } from "three";
 import type { ProjectImage, Tone } from "@/data/portfolio";
 import { frameShape, LOW, roundRect, solid, type V3 } from "./kit";
 import { useArrival } from "./Pop";
-import { useScreenTexture } from "./screen";
+import { SCREEN, useScreenTexture } from "./screen";
 import { Solid } from "./surface";
 
 const OPEN = -0.24;
@@ -51,9 +51,6 @@ const lid = solid((k) => {
   k.puck(0.2, 0.02, "copper", [0, 1.15, -0.07], [-Math.PI / 2, 0, 0], 28);
   k.puck(0.13, 0.03, "glass", [0, 1.15, -0.07], [-Math.PI / 2, 0, 0], 24);
 });
-
-/** Layar terang di panel gelap, layar gelap di panel terang. */
-const SCREEN: Record<Tone, [bg: string, fg: string]> = { light: ["#0B1020", "#F5F7FB"], dark: ["#F4F6FA", "#0B1020"] };
 
 type Props = ThreeElements["group"] & { image: ProjectImage; tone: Tone; station: number; delay?: number };
 
