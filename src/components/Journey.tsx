@@ -178,7 +178,9 @@ export function Journey() {
 
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, [data-own-keys]")) return;
+      // Fokus bisa jatuh ke body saat teks dialog diklik, jadi dialognya yang dicek.
+      if (document.querySelector("dialog[open]")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [data-own-keys]")) return;
       const vertical = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
       if (vertical) {
         if (canScrollText(vertical)) bodies[intent.current].scrollBy({ top: vertical * 80 });

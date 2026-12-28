@@ -15,11 +15,11 @@ Setiap akhir tahap, setelah semua uji lolos:
 Konsep railbus dan clay (tahap 1 sampai 4 lama) diganti total oleh konsep AI dan IoT di branch `konsep-ai-iot`.
 - [x] A. Token, font, batas terang-gelap, pita, robot, Pembuka, Klinik Mediva, disetujui sebagai acuan gaya
 - [x] B. GAMELAB dan Skripsi
-- [x] C. Pilah Yuk! dan gamenya, Proyek lain, Kontak, menunggu persetujuan. Sisa kode railbus dan clay sudah dihapus
-- [ ] D. /ringkas, panel detail, ASET.md
+- [x] C. Pilah Yuk! dan gamenya, Proyek lain, Kontak. Sisa kode railbus dan clay sudah dihapus
+- [x] D. /ringkas, panel detail, ASET.md, menunggu persetujuan
 - [ ] E. Versi HP, performa, aksesibilitas, SEO, cek build
 
-Posisi sekarang: tahap C selesai, menunggu persetujuan untuk tahap D. Jawaban detail proyek harus ada sebelum tahap D untuk mengisi `detail` di portfolio.ts. Jangan mengarang isinya.
+Posisi sekarang: tahap D selesai, menunggu persetujuan untuk tahap E. `detail` baru terisi untuk Skripsi (`lessons` masih null). Detail proyek lain menunggu kiriman pemilik. Jangan mengarang isinya.
 
 AI dan IoT hanya gaya visual. Jangan menulis bahwa pemilik berpengalaman di bidang itu. Machine learning hanya disebut di Skripsi.
 
@@ -31,6 +31,9 @@ AI dan IoT hanya gaya visual. Jangan menulis bahwa pemilik berpengalaman di bida
 
 ## Cara kerja
 - `src/data/portfolio.ts`: satu-satunya sumber isi, termasuk `cards` (maksimal tiga kartu keterangan). `textInCards` berarti `body` dan `items` tidak ditulis lagi di kiri karena isinya sudah ada di kartu.
+- `role` di stasiun dan di `items` hanya ditulis di /ringkas. `detailRows()` dan `filledImages()` menentukan kapan tombol "Detail" dan "Lihat gambar" muncul. Cara mengisi gambar dan CV ada di ASET.md.
+- `PanelDialog.tsx`: tombol beserta dialognya, lewat portal ke `body` supaya roda mouse, swipe, dan klik tidak sampai ke perjalanan atau objek 3D. `Journey.tsx` mengabaikan tombol panah selama ada `dialog[open]`.
+- `/ringkas`: gaya layar dan cetaknya di `.brief` di globals.css. Cetak A4 maksimal dua halaman, teks minimal 11pt.
 - `src/lib/travel.ts`: `target` = posisi scroll asli, `current` = yang dihaluskan untuk kamera dan robot. `boundary()` memakai `target`, jadi batas warna selalu tepat di tepi panel.
 - Batas warna: `Journey.tsx` menulis `--cut`, `--fg-l`, `--fg-r`, dan memotong `.tone-light`. Elemen yang diam di layar (header, navigasi) memakai kelas `.wipe`. Di 3D, `updateTone()` mengisi `uCut` untuk semua shader.
 - `shared/surface.tsx`: semua material. Bentuk memakai nama material, bukan warna (`shell` grafit di terang dan putih di gelap; `shell2`, `shell3`, `stage` juga berbalik; sisanya tetap). LED tidak menerima cahaya. Tampilkan dengan `<Solid>`. `litMaterial()` menambah cahaya yang mengalir di material `groove` menurut atribut `tag` (jalur pohon keputusan).
@@ -56,5 +59,6 @@ Dengan `npm run dev` menyala:
 - `node scripts/close.mjs <folder> [url] [id,id]`: screenshot jarak dekat objek 3D
 - `node scripts/check.mjs <url> <folder>`: uji navigasi, batas warna, reduced motion, tanpa WebGL
 - `node scripts/game.mjs <url> <folder> [nama uji]`: uji game (benar, salah, main lagi, keyboard, 3D, sentuh, swipe). Posisi tempat sampah di layar ditulis di `SPOT`; ubah kalau kamera atau letaknya berubah.
-- Jalankan check dan game bergantian, bukan bersamaan, karena berebut GPU
+- `node scripts/detail.mjs <url> <folder> [nama uji]`: uji dialog dan /ringkas, termasuk PDF hasil cetaknya. Harapannya dibaca dari portfolio.ts, jadi tetap berlaku setelah isi atau gambar ditambah.
+- Jalankan check, game, dan detail bergantian, bukan bersamaan, karena berebut GPU
 Lalu `npm run lint` dan `npm run build`.

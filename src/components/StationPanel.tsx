@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { profile, type Station, tones } from "@/data/portfolio";
+import { detailRows, filledImages, profile, type Station, tones } from "@/data/portfolio";
 import { CopyEmail } from "./CopyEmail";
 import { DeviceFrame } from "./DeviceFrame";
 import { FactCards } from "./FactCards";
+import { ProjectDialogs } from "./ProjectDialogs";
 import { SortGame } from "./SortGame";
 
 function Actions({ station, onStart }: { station: Station; onStart: () => void }) {
@@ -24,9 +25,14 @@ function Actions({ station, onStart }: { station: Station; onStart: () => void }
       </>
     );
   }
-  return station.links.map((link) => (
-    <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="btn btn-primary">{link.label}</a>
-  ));
+  return (
+    <>
+      {station.links.map((link) => (
+        <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="btn btn-primary">{link.label}</a>
+      ))}
+      <ProjectDialogs station={station} />
+    </>
+  );
 }
 
 function Title({ text, accent }: { text: string; accent: string }) {
@@ -39,7 +45,8 @@ type Props = { station: Station; onStart: () => void };
 export function StationPanel({ station, onStart }: Props) {
   const Heading = station.id === "pembuka" ? "h1" : "h2";
   const titleId = `judul-${station.id}`;
-  const hasActions = station.links.length > 0 || station.id === "pembuka" || station.id === "kontak";
+  const hasActions =
+    station.id === "pembuka" || station.id === "kontak" || station.links.length + detailRows(station).length + filledImages(station).length > 0;
   const tone = tones[station.tone];
   const hasCards = station.cards.length > 0;
   return (

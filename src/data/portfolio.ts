@@ -23,7 +23,13 @@ export type ProjectDetail = {
   lessons: string | null;
 };
 
-export type ProjectItem = { name: string; description: string };
+export type ProjectItem = {
+  name: string;
+  description: string;
+  /** Ditulis di /ringkas kalau terisi. */
+  role?: string;
+  tech?: string[];
+};
 
 export type Fact = { label: string; value: string };
 
@@ -47,6 +53,8 @@ export type Station = {
   plate: string;
   title: string;
   subtitle: string;
+  /** Peran di proyek, untuk /ringkas. */
+  role?: string;
   body: string | null;
   items: ProjectItem[];
   tech: string[];
@@ -121,7 +129,8 @@ export const stations: Station[] = [
     title: "Skrining ibu hamil di Klinik Mediva",
     subtitle:
       "Sistem web pemeriksaan kehamilan (ANC) dan skrining anemia untuk klinik di Ngawi.",
-    body: "Saya menjadi Project Manager tim lima orang, sekaligus mengerjakan modul Buku KIA Interaktif.",
+    role: "Project Manager tim lima orang, sekaligus mengerjakan modul Buku KIA Interaktif",
+    body: null,
     items: [],
     tech: ["Laravel 11"],
     links: [{ label: "Buka situs", href: "https://clinicmediva.myhost.id" }],
@@ -149,7 +158,6 @@ export const stations: Station[] = [
       { label: "Modul saya", value: "Buku KIA Interaktif" },
       { label: "Teknologi", value: "Laravel 11" },
     ],
-    textInCards: true,
   },
   {
     id: "gamelab",
@@ -157,6 +165,7 @@ export const stations: Station[] = [
     plate: "GAMELAB by Educa",
     title: "Dari toko batik sampai wisata pesisir",
     subtitle: "Saya magang sebagai Frontend Developer, Maret sampai Juni 2026.",
+    role: "Frontend Developer",
     body: null,
     items: [
       { name: "BenIndo", description: "Toko online UMKM batik." },
@@ -199,6 +208,7 @@ export const stations: Station[] = [
     plate: "Skripsi",
     title: "Bantu siswa memilih jurusan kuliah",
     subtitle: "Sistem rekomendasi jurusan, sedang saya kerjakan.",
+    role: "Merancang sistem, menyusun survei mahasiswa, dan membangun aplikasi webnya",
     body: "Aplikasi webnya memakai Laravel. Perhitungan Random Forest berjalan di layanan Python yang terpisah.",
     items: [],
     tech: ["Laravel", "Python", "Random Forest"],
@@ -217,7 +227,13 @@ export const stations: Station[] = [
         file: "rekomendasi-jurusan.webp",
       },
     ],
-    detail: emptyDetail(),
+    detail: {
+      problem: "Banyak siswa SMA bingung memilih jurusan kuliah yang cocok dengan minat dan kemampuannya.",
+      work: "Saya merancang sistemnya, menyusun survei mahasiswa untuk data latih, dan membangun aplikasi webnya.",
+      decisions:
+        "Saya memilih Random Forest karena bisa mengolah nilai dan minat sekaligus, serta menunjukkan faktor yang paling berpengaruh.",
+      lessons: null,
+    },
     tone: "dark",
     accent: "jurusan kuliah",
     cards: [
@@ -232,6 +248,7 @@ export const stations: Station[] = [
     plate: "Pilah Yuk!",
     title: "Belajar memilah sampah sambil main",
     subtitle: "Game edukasi 2D yang saya buat dengan Unity bersama tim Penghijauan.",
+    role: "Membuat game bersama tim Penghijauan",
     body: "Kami membuatnya untuk Game Design Competition RAKERNAS IndoCEISS 2026.",
     items: [],
     tech: ["Unity", "C#"],
@@ -260,16 +277,18 @@ export const stations: Station[] = [
     items: [
       {
         name: "Aplikasi pengingat tugas",
-        description: "Aplikasi mobile dengan Flutter dan SQLite.",
+        description: "Aplikasi mobile.",
+        tech: ["Flutter", "SQLite"],
       },
       {
         name: "EcoTrack",
-        description: "UI/UX untuk Codefest 002. Saya memimpin tim tiga orang.",
+        description: "UI/UX untuk Codefest 002.",
+        role: "Memimpin tim tiga orang",
       },
       {
         name: "Web IMM Solo",
-        description:
-          "Situs PC IMM Kota Surakarta. Saya kerjakan bersama seorang senior.",
+        description: "Situs PC IMM Kota Surakarta.",
+        role: "Mengerjakan situsnya bersama seorang senior",
       },
     ],
     tech: [],
@@ -353,3 +372,17 @@ export const sorting: { note: string; intro: string; bins: { id: BinId; name: st
 };
 
 export const LAST_STATION = stations.length - 1;
+
+/** Isi panel detail yang sudah terisi, sesuai urutan bacanya. */
+export function detailRows({ detail }: Station): Fact[] {
+  const rows: [string, string | null | undefined][] = [
+    ["Masalah", detail?.problem],
+    ["Yang saya kerjakan", detail?.work],
+    ["Keputusan teknis", detail?.decisions],
+    ["Pelajaran", detail?.lessons],
+  ];
+  return rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
+}
+
+/** Gambar yang src-nya sudah terisi. */
+export const filledImages = ({ images }: Station) => images.flatMap((image) => (image.src ? [{ ...image, src: image.src }] : []));

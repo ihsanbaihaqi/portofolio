@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CanvasTexture, SRGBColorSpace, TextureLoader, type Texture } from "three";
 import { imageSize, type ProjectImage, type Tone } from "@/data/portfolio";
 import { fontReady, setFont } from "@/lib/font";
@@ -91,7 +91,7 @@ function drawName(ctx: CanvasRenderingContext2D, image: ProjectImage, fg: string
   }
 }
 
-/** Tekstur layar perangkat: gambar dari src, atau nama proyek selama src masih null. */
+/** Tekstur layar perangkat: gambar dari src, atau nama proyek selama gambarnya kosong, belum selesai dimuat, atau tidak ditemukan. */
 export function useScreenTexture(image: ProjectImage, bg: string, fg: string): Texture {
   const { width, height } = imageSize[image.device];
   const k = (LOW ? 640 : 1280) / Math.max(width, height);
@@ -100,13 +100,18 @@ export function useScreenTexture(image: ProjectImage, bg: string, fg: string): T
     [image, fg],
   );
   const name = useCanvasTexture(Math.round(width * k), Math.round(height * k), bg, draw);
-  const photo = useMemo(() => {
-    if (!image.src) return null;
-    const t = new TextureLoader().load(image.src);
+  const [photo, setPhoto] = useState<Texture | null>(null);
+  useEffect(() => {
+    if (!image.src) return;
+    let alive = true;
+    const t = new TextureLoader().load(image.src, () => alive && setPhoto(t));
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = 8;
-    return t;
+    return () => {
+      alive = false;
+      setPhoto(null);
+      t.dispose();
+    };
   }, [image.src]);
-  useEffect(() => () => photo?.dispose(), [photo]);
   return photo ?? name;
 }
